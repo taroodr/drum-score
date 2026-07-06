@@ -5,6 +5,7 @@ import { getPublicScoreServer } from "@/lib/firestorePublicServer";
 import CopyScoreToEditorButton from "@/components/CopyScoreToEditorButton";
 import VerovioViewer from "@/components/VerovioViewer";
 import { buildMusicXml, type NoteType } from "@/lib/musicXml";
+import AdBanner from "@/components/AdBanner";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -76,6 +77,7 @@ export default async function CommunityScoreDetailPage({ params }: PageProps) {
       <div className="osmd-panel">
         <VerovioViewer musicXml={musicXml} />
       </div>
+      <AdBanner slot="5913847260" format="auto" />
     </main>
   );
 }

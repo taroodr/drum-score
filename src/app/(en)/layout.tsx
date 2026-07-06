@@ -93,6 +93,8 @@ export default function EnLayout({ children }: { children: React.ReactNode }) {
           href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap"
           rel="stylesheet"
         />
+        {/* Figma capture script - remove after capture */}
+        <script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script>
       </head>
       <body>
         <Script

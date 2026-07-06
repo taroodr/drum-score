@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { supportedLocales, localePath } from "@/lib/locales";
 import { listPublicScoresServer } from "@/lib/firestorePublicServer";
+import AdBanner from "@/components/AdBanner";
 
 type PageProps = {
   searchParams: Promise<{ page?: string }>;
@@ -47,6 +48,8 @@ export default async function CommunityScoresPage({ searchParams }: PageProps) {
       <p className="legal-intro">
         Publicly shared scores from all users.
       </p>
+
+      <AdBanner slot="2847591630" format="horizontal" />
 
       {items.length === 0 ? (
         <p>No public scores found.</p>
@@ -125,6 +128,8 @@ export default async function CommunityScoresPage({ searchParams }: PageProps) {
           ))}
         </div>
       )}
+
+      <AdBanner slot="2847591630" format="horizontal" />
 
       <div className="button-row" style={{ marginTop: 24 }}>
         <Link

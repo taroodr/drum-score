@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { supportedLocales, routeLocales, localePath } from "@/lib/locales";
 import { listPublicScoresServer } from "@/lib/firestorePublicServer";
+import AdBanner from "@/components/AdBanner";
 
 type PageProps = {
   params: Promise<{ lang: string }>;
@@ -62,6 +63,8 @@ export default async function CommunityScoresPage({ params, searchParams }: Page
           ? "全ユーザーが公開した譜面の一覧です。"
           : "Publicly shared scores from all users."}
       </p>
+
+      <AdBanner slot="2847591630" format="horizontal" />
 
       {items.length === 0 ? (
         <p>{isJa ? "公開譜面はまだありません。" : "No public scores found."}</p>
@@ -148,6 +151,8 @@ export default async function CommunityScoresPage({ params, searchParams }: Page
           ))}
         </div>
       )}
+
+      <AdBanner slot="2847591630" format="horizontal" />
 
       <div className="button-row" style={{ marginTop: 24 }}>
         <Link

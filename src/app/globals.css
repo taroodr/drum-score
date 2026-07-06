@@ -1936,3 +1936,17 @@ a.score-action {
 [data-theme="light"] .score-edit-button:hover {
   background: #333;
 }
+
+/* Ad banner */
+.ad-banner {
+  width: 100%;
+  min-height: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.ad-banner .adsbygoogle {
+  width: 100%;
+}
