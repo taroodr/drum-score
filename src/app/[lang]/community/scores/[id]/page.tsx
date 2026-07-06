@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { supportedLocales, localePath } from "@/lib/locales";
 import { getPublicScoreServer } from "@/lib/firestorePublicServer";
 import CopyScoreToEditorButton from "@/components/CopyScoreToEditorButton";
-import VerovioViewer from "@/components/VerovioViewer";
+import VerovioViewer from "@/components/VerovioViewerClient";
 import { buildMusicXml, type NoteType } from "@/lib/musicXml";
 import AdBanner from "@/components/AdBanner";
 

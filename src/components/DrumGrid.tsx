@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useEffect, useCallback, useRef } from "react";
+import dynamic from "next/dynamic";
 import {
   drumKit,
   instrumentByRow,
@@ -9,7 +10,10 @@ import {
 } from "@/lib/drumKit";
 import { buildMusicXml } from "@/lib/musicXml";
 import { useLanguage } from "@/components/LanguageProvider";
-import VerovioViewer from "@/components/VerovioViewer";
+
+const VerovioViewer = dynamic(() => import("@/components/VerovioViewer"), {
+  ssr: false,
+});
 import { useAuth } from "@/components/AuthProvider";
 import ScoreList from "@/components/ScoreList";
 import { useAudioPlayback } from "@/hooks/useAudioPlayback";
