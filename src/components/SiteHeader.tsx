@@ -1,10 +1,21 @@
 "use client";
 
-import AuthButton from "@/components/AuthButton";
+import dynamic from "next/dynamic";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useTheme } from "@/components/ThemeProvider";
 import Link from "next/link";
 import { localePath } from "@/lib/locales";
+
+// AuthButton transitively imports the Firebase JS SDK (lib/auth, lib/firestore).
+// Firebase's Firestore module picks the Node/gRPC target when the
+// `nodejs_compat` compat flag is active, which relies on protobufjs' dynamic
+// `Function()` based codegen. Cloudflare Workers disallow runtime code
+// generation, so merely including this module in the SSR path (SiteHeader is
+// rendered on every page) causes an "EvalError: Code generation from strings
+// disallowed" during SSR. Loading AuthButton only on the client avoids that.
+const AuthButton = dynamic(() => import("@/components/AuthButton"), {
+  ssr: false,
+});
 
 export default function SiteHeader() {
   const { locale } = useLanguage();

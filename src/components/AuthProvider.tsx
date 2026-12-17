@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { onAuthChange, type User } from "@/lib/auth";
+import type { User } from "@/lib/auth";
 
 type AuthContextType = {
   user: User | null;
@@ -26,11 +26,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthChange((user) => {
-      setUser(user);
-      setLoading(false);
+    // Import the Firebase SDK only on the client. A static import would pull
+    // firebase/firestore into the SSR bundle (this provider wraps every page),
+    // and its protobufjs codegen throws "EvalError: Code generation from
+    // strings disallowed" on Cloudflare Workers.
+    let unsubscribe: (() => void) | undefined;
+    let cancelled = false;
+    import("@/lib/auth").then(({ onAuthChange }) => {
+      if (cancelled) return;
+      unsubscribe = onAuthChange((user) => {
+        setUser(user);
+        setLoading(false);
+      });
     });
-    return () => unsubscribe();
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
   }, []);
 
   return (

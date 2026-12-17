@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import DrumGrid from "@/components/DrumGrid";
-import PublicProfilePageClient from "@/components/PublicProfilePageClient";
+import DrumGrid from "@/components/DrumGridClient";
+import PublicProfilePageClient from "@/components/PublicProfilePageClientLoader";
 import { routeLocales } from "@/lib/locales";
 import { notFound } from "next/navigation";
 import { getPublicProfileServer } from "@/lib/publicProfilesServer";

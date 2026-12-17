@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import MyScoresPageClient from "@/components/MyScoresPageClient";
+import MyScoresPageClient from "@/components/MyScoresPageClientLoader";
 import { supportedLocales, routeLocales, localePath } from "@/lib/locales";
 
 type PageProps = {
