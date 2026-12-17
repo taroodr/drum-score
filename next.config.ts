@@ -5,23 +5,25 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   async redirects() {
-    return [
-      // The workers.dev hostname still serves this Worker; send it to the
-      // canonical custom domain so the site isn't indexed under two origins.
-      // Root is split out: with "/:path*" an empty path left a literal
-      // ":path*" in the Location header on OpenNext/Workers.
+    // Alternate hostnames that serve this Worker and must 301 to the
+    // canonical custom domain.
+    const altHosts = ["drum.scorelab.workers.dev", "www.drumscorelab.com"];
+    const toCanonical = altHosts.flatMap((host) => [
       {
         source: "/",
-        has: [{ type: "host", value: "drum.scorelab.workers.dev" }],
+        has: [{ type: "host" as const, value: host }],
         destination: "https://drumscorelab.com/",
         permanent: true,
       },
       {
         source: "/:path+",
-        has: [{ type: "host", value: "drum.scorelab.workers.dev" }],
+        has: [{ type: "host" as const, value: host }],
         destination: "https://drumscorelab.com/:path+",
         permanent: true,
       },
+    ]);
+    return [
+      ...toCanonical,
       {
         source: "/@:username([A-Za-z0-9_]{3,20})",
         destination: "/:username",

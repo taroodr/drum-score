@@ -10,6 +10,7 @@ workers_dev = true
 # Keep the dashboard-added custom domain in config so deploys never drop it.
 routes = [
   { pattern = "drumscorelab.com", custom_domain = true },
+  { pattern = "www.drumscorelab.com", custom_domain = true },
 ]
 
 [assets]
