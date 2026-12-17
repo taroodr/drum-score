@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import { signInWithGoogle, signOut, isFirebaseConfigured } from "@/lib/auth";
@@ -19,6 +20,31 @@ export default function AuthButton() {
   const [editingUsername, setEditingUsername] = useState("");
   const [onboardingMessage, setOnboardingMessage] = useState("");
   const [savingOnboarding, setSavingOnboarding] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+  // The account menu remembers the path it was opened on, so navigating
+  // anywhere else closes it without an effect.
+  const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
+  const menuOpen = menuOpenPath === pathname;
+  const setMenuOpen = (open: boolean) => setMenuOpenPath(open ? pathname : null);
+
+  // Close the account menu on outside click and Escape.
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpenPath(null);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpenPath(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     setConfigured(isFirebaseConfigured());
@@ -126,12 +152,14 @@ export default function AuthButton() {
 
     return (
       <>
-        <div className="auth-button-wrap">
-          <Link
-            href={profileHref}
-            className="auth-user auth-user-icon-only"
-            aria-label={locale === "ja" ? "プロフィール" : "Profile"}
-            title={username ? `@${username}` : locale === "ja" ? "プロフィール設定" : "Set profile"}
+        <div className="auth-button-wrap auth-menu" ref={menuRef}>
+          <button
+            type="button"
+            className="auth-user auth-user-icon-only auth-menu-trigger"
+            aria-label={locale === "ja" ? "アカウントメニュー" : "Account menu"}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(!menuOpen)}
           >
             {user.photoURL && (
               <img
@@ -144,7 +172,37 @@ export default function AuthButton() {
             {!user.photoURL && (
               <span className="auth-avatar auth-avatar-fallback">{fallbackInitial}</span>
             )}
-          </Link>
+          </button>
+
+          {menuOpen && (
+            <div className="auth-menu-panel" role="menu">
+              <div className="auth-menu-header">
+                <span className="auth-menu-name">
+                  {user.displayName || username || user.email}
+                </span>
+                {username && <span className="auth-menu-handle">@{username}</span>}
+              </div>
+              <Link
+                href={profileHref}
+                className="auth-menu-item"
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+              >
+                {locale === "ja" ? "プロフィール" : "Profile"}
+              </Link>
+              <button
+                type="button"
+                className="auth-menu-item"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  signOut();
+                }}
+              >
+                {locale === "ja" ? "ログアウト" : "Sign out"}
+              </button>
+            </div>
+          )}
         </div>
 
         {mustSetUsername && (

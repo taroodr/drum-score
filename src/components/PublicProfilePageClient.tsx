@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
-import { signOut } from "@/lib/auth";
 import { getMyPublicProfile, saveMyPublicProfile } from "@/lib/firestore";
 import { isPublicUsername, normalizeUsername } from "@/lib/username";
 import { SITE_URL } from "@/lib/site";
@@ -34,6 +33,13 @@ function sanitizeExternalLink(rawUrl: string): string | null {
   } catch {
     return null;
   }
+}
+
+function formatLinkLabel(href: string): string {
+  const url = new URL(href);
+  const host = url.hostname.replace(/^www\./, "");
+  const path = url.pathname.replace(/\/$/, "");
+  return path ? `${host}${path}` : host;
 }
 
 export default function PublicProfilePageClient({ initialProfile }: Props) {
@@ -147,45 +153,60 @@ export default function PublicProfilePageClient({ initialProfile }: Props) {
   }
 
   return (
-    <main className="legal-page content-page">
-      <h1>{profile.displayName}</h1>
-      <p className="legal-updated">@{profile.username}</p>
-      {profile.bio && <p className="legal-intro">{profile.bio}</p>}
-      {profile.avatarUrl && (
-        <img
-          src={profile.avatarUrl}
-          alt={`${profile.displayName} avatar`}
-          width={112}
-          height={112}
-          style={{ borderRadius: 999, border: "1px solid var(--paper-edge)" }}
-          referrerPolicy="no-referrer"
-        />
-      )}
-      {safeLinks.length > 0 && (
-        <section className="legal-section">
-          <h2>Links</h2>
-          <ul>
+    <main className="profile-page">
+      <section className="profile-card">
+        <div className="profile-head">
+          <div className="profile-avatar">
+            {profile.avatarUrl ? (
+              <img
+                src={profile.avatarUrl}
+                alt={`${profile.displayName} avatar`}
+                width={112}
+                height={112}
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <span aria-hidden="true">
+                {(profile.displayName || profile.username).charAt(0).toUpperCase()}
+              </span>
+            )}
+          </div>
+
+          {isOwner && (
+            <div className="profile-actions">
+              <button
+                type="button"
+                className="profile-btn"
+                onClick={() => setDialogOpen(true)}
+              >
+                Edit profile
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="profile-identity">
+          <h1>{profile.displayName}</h1>
+          <p className="profile-handle">@{profile.username}</p>
+        </div>
+
+        {profile.bio && <p className="profile-bio">{profile.bio}</p>}
+
+        {safeLinks.length > 0 && (
+          <ul className="profile-links">
             {safeLinks.map((href) => (
               <li key={href}>
                 <a href={href} target="_blank" rel="noopener noreferrer nofollow">
-                  {href}
+                  <span>{formatLinkLabel(href)}</span>
+                  <span aria-hidden="true" className="profile-link-arrow">
+                    ↗
+                  </span>
                 </a>
               </li>
             ))}
           </ul>
-        </section>
-      )}
-
-      {isOwner && (
-        <div className="button-row">
-          <button type="button" onClick={() => setDialogOpen(true)}>
-            Edit profile
-          </button>
-          <button type="button" className="ghost" onClick={signOut}>
-            Sign out
-          </button>
-        </div>
-      )}
+        )}
+      </section>
 
       {toast && <div className="save-toast">{toast}</div>}
 
