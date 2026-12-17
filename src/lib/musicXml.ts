@@ -559,7 +559,7 @@ export const buildMusicXml = ({
 <score-partwise version="3.1">
   <part-list>
     <score-part id="P1">
-      <part-name>Drumset</part-name>
+      <part-name print-object="no">Drumset</part-name>
       ${scoreInstruments}
     </score-part>
   </part-list>
