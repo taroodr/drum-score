@@ -655,24 +655,26 @@ export async function saveMyPublicProfile(
       if (currentUsername && currentUsername !== normalizedUsername) {
         const oldPublicRef = doc(publicProfilesRef, currentUsername);
         const oldPublicSnap = await tx.get(oldPublicRef);
-        if (oldPublicSnap.exists()) {
-          const oldOwnerUid = (oldPublicSnap.data().ownerUid as string) || "";
-          if (oldOwnerUid === userId) {
-            tx.delete(oldPublicRef);
-          }
-        }
+        const ownsOldPublic =
+          oldPublicSnap.exists() &&
+          ((oldPublicSnap.data().ownerUid as string) || "") === userId;
+        if (ownsOldPublic) {
+          tx.delete(oldPublicRef);
 
-        const oldReservationRef = doc(reservationsRef, currentUsername);
-        const reservedUntil = Timestamp.fromMillis(
-          nowMs + USERNAME_RESERVE_DAYS * 24 * 60 * 60 * 1000
-        );
-        tx.set(oldReservationRef, {
-          ownerUid: userId,
-          username: currentUsername,
-          reservedUntil,
-          createdAt: nowTs,
-          updatedAt: nowTs,
-        });
+          // Firestore rules only allow reserving a name the user publicly
+          // owned and releases in this same transaction.
+          const oldReservationRef = doc(reservationsRef, currentUsername);
+          const reservedUntil = Timestamp.fromMillis(
+            nowMs + USERNAME_RESERVE_DAYS * 24 * 60 * 60 * 1000
+          );
+          tx.set(oldReservationRef, {
+            ownerUid: userId,
+            username: currentUsername,
+            reservedUntil,
+            createdAt: nowTs,
+            updatedAt: nowTs,
+          });
+        }
       }
 
       tx.set(

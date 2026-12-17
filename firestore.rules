@@ -26,7 +26,17 @@ service cloud.firestore {
     match /publicProfiles/{username} {
       allow read: if true;
 
-      allow create, update: if request.auth != null
+      // Claim a free username. Blocked while another user holds an
+      // unexpired reservation for it.
+      allow create: if request.auth != null
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.username == username
+        && request.resource.data.displayName is string
+        && !reservedByOther(username);
+
+      // Only the current owner may edit, and ownership can't change.
+      allow update: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.username == username
         && request.resource.data.displayName is string;
@@ -38,12 +48,44 @@ service cloud.firestore {
     match /usernameReservations/{username} {
       allow read: if request.auth != null;
 
-      allow create, update: if request.auth != null
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.username == username;
+      // A reservation may only be written for a username the caller
+      // publicly owns right now and releases in the same transaction
+      // (i.e. when changing their username). Lasts at most ~90 days.
+      allow create: if validReservation(username);
+
+      // Overwriting is allowed for the caller's own reservation, or one
+      // that has already expired.
+      allow update: if validReservation(username)
+        && (resource.data.ownerUid == request.auth.uid
+            || resource.data.reservedUntil <= request.time);
 
       allow delete: if request.auth != null
         && resource.data.ownerUid == request.auth.uid;
+    }
+
+    function reservationPath(username) {
+      return /databases/$(database)/documents/usernameReservations/$(username);
+    }
+
+    function publicProfilePath(username) {
+      return /databases/$(database)/documents/publicProfiles/$(username);
+    }
+
+    function reservedByOther(username) {
+      return exists(reservationPath(username))
+        && get(reservationPath(username)).data.ownerUid != request.auth.uid
+        && get(reservationPath(username)).data.reservedUntil > request.time;
+    }
+
+    function validReservation(username) {
+      return request.auth != null
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.username == username
+        && request.resource.data.reservedUntil is timestamp
+        && request.resource.data.reservedUntil <= request.time + duration.value(91, 'd')
+        && exists(publicProfilePath(username))
+        && get(publicProfilePath(username)).data.ownerUid == request.auth.uid
+        && !existsAfter(publicProfilePath(username));
     }
   }
 }
