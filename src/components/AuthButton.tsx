@@ -8,6 +8,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { localePath } from "@/lib/locales";
 import { getMyPublicProfile, saveMyPublicProfile } from "@/lib/firestore";
 import { isPublicUsername, normalizeUsername, suggestUsername } from "@/lib/username";
+import { SITE_URL } from "@/lib/site";
 
 export default function AuthButton() {
   const { user, loading } = useAuth();
@@ -171,7 +172,7 @@ export default function AuthButton() {
                   />
                 </label>
                 <p className="helper" style={{ marginTop: 8 }}>
-                  https://drum-score.pages.dev/{normalizeUsername(editingUsername) || "..."}
+                  {SITE_URL}/{normalizeUsername(editingUsername) || "..."}
                 </p>
                 {onboardingMessage && (
                   <p className="helper" style={{ marginTop: 8 }}>

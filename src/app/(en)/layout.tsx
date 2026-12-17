@@ -7,12 +7,13 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { supportedLocales, localePath } from "@/lib/locales";
 import "../globals.css";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Drum Notation Editor | Free Drum Score Builder - Drum Score Lab",
   description:
     "Create drum notation for free. Click to input, play back, and export to PDF or MIDI.",
-  metadataBase: new URL("https://drum-score.pages.dev"),
+  metadataBase: new URL(SITE_URL),
   openGraph: {
     title: "Drum Notation Editor | Free Drum Score Builder - Drum Score Lab",
     description:
@@ -57,7 +58,7 @@ export default function EnLayout({ children }: { children: React.ReactNode }) {
     applicationCategory: "MultimediaApplication",
     operatingSystem: "Web",
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-    url: "https://drum-score.pages.dev/",
+    url: `${SITE_URL}/`,
   };
   const webAppJsonLd = {
     "@context": "https://schema.org",
@@ -65,7 +66,7 @@ export default function EnLayout({ children }: { children: React.ReactNode }) {
     name: "Drum Score Lab",
     applicationCategory: "MusicApplication",
     operatingSystem: "Web",
-    url: "https://drum-score.pages.dev/",
+    url: `${SITE_URL}/`,
   };
   return (
     <html lang="en" suppressHydrationWarning>

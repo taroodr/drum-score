@@ -3,11 +3,12 @@ import { tutorialArticles } from "@/lib/content";
 import { supportedLocales, localePath } from "@/lib/locales";
 import { listPublicScoresForSitemap } from "@/lib/firestorePublicServer";
 import { listPublicProfilesForSitemap } from "@/lib/publicProfilesServer";
+import { SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-static";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = "https://drum-score.pages.dev";
+  const base = SITE_URL;
   const entries: MetadataRoute.Sitemap = [];
   const publicScores = await listPublicScoresForSitemap(300);
   const publicProfiles = await listPublicProfilesForSitemap(300);

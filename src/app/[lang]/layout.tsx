@@ -12,6 +12,7 @@ import {
   type SupportedLocale,
 } from "@/lib/locales";
 import "../globals.css";
+import { SITE_URL } from "@/lib/site";
 
 const localeMetadata: Record<string, { title: string; description: string }> = {
   nl: {
@@ -124,7 +125,7 @@ export async function generateMetadata({
   return {
     title: meta.title,
     description: meta.description,
-    metadataBase: new URL("https://drum-score.pages.dev"),
+    metadataBase: new URL(SITE_URL),
     openGraph: {
       title: meta.title,
       description: meta.description,
@@ -180,7 +181,7 @@ export default async function LangLayout({
     applicationCategory: "MultimediaApplication",
     operatingSystem: "Web",
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-    url: `https://drum-score.pages.dev${localePath(lang)}`,
+    url: `${SITE_URL}${localePath(lang)}`,
   };
   const webAppJsonLd = {
     "@context": "https://schema.org",
@@ -188,7 +189,7 @@ export default async function LangLayout({
     name: "Drum Score Lab",
     applicationCategory: "MusicApplication",
     operatingSystem: "Web",
-    url: `https://drum-score.pages.dev${localePath(lang)}`,
+    url: `${SITE_URL}${localePath(lang)}`,
   };
   return (
     <html lang={lang} suppressHydrationWarning>

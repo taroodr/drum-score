@@ -1,0 +1,10 @@
+# Deployed to the old Cloudflare Pages project (drum-score.pages.dev) so that
+# every URL 301-redirects to the same path on the new Workers site, passing
+# Google's index signals to the new origin. Deploy with:
+#   npx wrangler pages deploy legacy-pages-redirect --project-name drum-score --branch main
+# The /scores sample pages no longer exist; send them to the community list.
+/scores https://drum.scorelab.workers.dev/community/scores 301
+/scores/* https://drum.scorelab.workers.dev/community/scores 301
+/:lang/scores https://drum.scorelab.workers.dev/:lang/community/scores 301
+/:lang/scores/* https://drum.scorelab.workers.dev/:lang/community/scores 301
+/* https://drum.scorelab.workers.dev/:splat 301

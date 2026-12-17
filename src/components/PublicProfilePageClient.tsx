@@ -6,6 +6,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { signOut } from "@/lib/auth";
 import { getMyPublicProfile, saveMyPublicProfile } from "@/lib/firestore";
 import { isPublicUsername, normalizeUsername } from "@/lib/username";
+import { SITE_URL } from "@/lib/site";
 
 type Props = {
   initialProfile: {
@@ -216,7 +217,7 @@ export default function PublicProfilePageClient({ initialProfile }: Props) {
                 />
               </label>
               <p className="helper profile-helper">
-                URL: https://drum-score.pages.dev/{normalizedUsername || "..."}
+                URL: {SITE_URL}/{normalizedUsername || "..."}
               </p>
 
               <label className="profile-field">
