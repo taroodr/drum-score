@@ -3,6 +3,15 @@ main = ".open-next/worker.js"
 compatibility_date = "2026-02-10"
 compatibility_flags = ["nodejs_compat"]
 
+# Keep workers.dev enabled (it 301s to the custom domain via next.config.ts);
+# setting routes would otherwise turn it off.
+workers_dev = true
+
+# Keep the dashboard-added custom domain in config so deploys never drop it.
+routes = [
+  { pattern = "drumscorelab.com", custom_domain = true },
+]
+
 [assets]
 directory = ".open-next/assets"
 binding = "ASSETS"
