@@ -12,15 +12,29 @@ service cloud.firestore {
     match /publicScores/{publicId} {
       allow read: if true;
 
-      allow create, update: if request.auth != null
+      // Publish one of your own scores. The id is fixed to "<uid>_<scoreId>"
+      // (createPublicId) so nobody can occupy another user's id.
+      allow create: if request.auth != null
         && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.publicId == publicId
-        && request.resource.data.scoreId is string
-        && request.resource.data.title is string
-        && request.resource.data.data is map;
+        && publicId == request.auth.uid + "_" + request.resource.data.scoreId
+        && validPublicScore(publicId);
+
+      // Only the current owner may edit; owner and source score can't change.
+      allow update: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.scoreId == resource.data.scoreId
+        && validPublicScore(publicId);
 
       allow delete: if request.auth != null
         && resource.data.ownerUid == request.auth.uid;
+    }
+
+    function validPublicScore(publicId) {
+      return request.resource.data.publicId == publicId
+        && request.resource.data.scoreId is string
+        && request.resource.data.title is string
+        && request.resource.data.data is map;
     }
 
     match /publicProfiles/{username} {

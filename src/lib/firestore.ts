@@ -12,6 +12,7 @@ import {
   orderBy,
   limit,
   startAfter,
+  where,
   serverTimestamp,
   Timestamp,
   type QueryDocumentSnapshot,
@@ -97,6 +98,8 @@ type FirestoreScore = {
   publicId?: string | null;
   authorNameVisible?: boolean;
   authorDisplayNameSnapshot?: string | null;
+  authorUsernameSnapshot?: string | null;
+  authorAvatarUrlSnapshot?: string | null;
   publishedAt?: Timestamp | null;
   createdAt: Timestamp;
   updatedAt: Timestamp;
@@ -578,6 +581,49 @@ export async function getMyPublicProfile(
   }
 }
 
+/**
+ * Update the author snapshot fields on every published score of this user
+ * that shows the author's name, in both the user's own score doc and the
+ * publicScores copy. Errors are logged, not thrown.
+ */
+async function syncAuthorSnapshots(
+  userId: string,
+  author: { username: string; displayName: string; avatarUrl: string | null }
+): Promise<void> {
+  const db = getFirebaseDb();
+  const scoresRef = getScoresCollection(userId);
+  const publicScoresRef = getPublicScoresCollection();
+  if (!db || !scoresRef || !publicScoresRef) return;
+
+  try {
+    const snap = await getDocs(query(scoresRef, where("isPublic", "==", true)));
+    const targets = snap.docs.filter((d) => {
+      const data = d.data() as FirestoreScore;
+      return data.authorNameVisible && !!data.publicId;
+    });
+
+    // Two writes per score; stay under the 500-writes-per-batch limit.
+    const PER_BATCH = 200;
+    for (let i = 0; i < targets.length; i += PER_BATCH) {
+      const batch = writeBatch(db);
+      for (const scoreDoc of targets.slice(i, i + PER_BATCH)) {
+        const data = scoreDoc.data() as FirestoreScore;
+        const snapshot = {
+          authorDisplayNameSnapshot: author.displayName,
+          authorUsernameSnapshot: author.username,
+          authorAvatarUrlSnapshot:
+            author.avatarUrl ?? data.authorAvatarUrlSnapshot ?? null,
+        };
+        batch.update(scoreDoc.ref, snapshot);
+        batch.update(doc(publicScoresRef, data.publicId as string), snapshot);
+      }
+      await batch.commit();
+    }
+  } catch (error) {
+    console.error("Failed to sync author snapshots:", error);
+  }
+}
+
 export async function saveMyPublicProfile(
   userId: string,
   input: {
@@ -723,6 +769,15 @@ export async function saveMyPublicProfile(
         displayName || normalizedUsername,
         avatarUrl
       );
+    });
+
+    // Published scores carry a snapshot of the author's name; refresh it so
+    // the community pages show the new username / display name / avatar.
+    // Best effort: the profile itself is already saved.
+    await syncAuthorSnapshots(userId, {
+      username: normalizedUsername,
+      displayName: displayName || normalizedUsername,
+      avatarUrl,
     });
 
     return { ok: true, profile };
