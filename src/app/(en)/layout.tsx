@@ -78,7 +78,7 @@ export default function EnLayout({ children }: { children: React.ReactNode }) {
         />
         <meta
           name="google-site-verification"
-          content="XGFaf5nE5HG3J687iKtj7MwbRGs_9RklbwMSeyHIa0M"
+          content="wgg4ZJDsT72_ZuL73pESVOUTf_ZMqs35qigFKydLpus"
         />
         <meta
           name="keywords"
