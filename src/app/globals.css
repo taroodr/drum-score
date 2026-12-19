@@ -984,6 +984,35 @@ h1 {
   background: #2b3138;
 }
 
+.division-label-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.label-column-toggle {
+  display: none;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid #3b414b;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.label-column-toggle:focus-visible {
+  outline: 2px solid #6c7a89;
+  outline-offset: 1px;
+}
+
 .division-grid {
   display: flex;
   overflow-x: auto;
@@ -1329,12 +1358,54 @@ h1 {
     flex-wrap: wrap;
   }
 
-  .label-full {
+  .label-column-toggle {
+    display: inline-flex;
+  }
+
+  .division-label {
+    gap: 6px;
+    padding: 0 8px;
+  }
+
+  .label-row {
+    padding: 0 8px;
+  }
+
+  /* Collapsed (sidebar-like): narrow column with short labels */
+  .staff-wrap.labels-collapsed .staff-body,
+  .staff-wrap.labels-collapsed .grid-division {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .staff-wrap.labels-collapsed .division-label {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .staff-wrap.labels-collapsed .division-label-text {
     display: none;
   }
 
-  .label-short {
+  .staff-wrap.labels-collapsed .label-column-toggle {
+    margin-left: 0;
+  }
+
+  .staff-wrap.labels-collapsed .label-full {
+    display: none;
+  }
+
+  .staff-wrap.labels-collapsed .label-short {
     display: inline;
+  }
+
+  /* Expanded: wider column with full labels */
+  .staff-wrap.labels-expanded .staff-body,
+  .staff-wrap.labels-expanded .grid-division {
+    grid-template-columns: 130px minmax(0, 1fr);
+  }
+
+  .staff-wrap.labels-expanded .label-row {
+    white-space: nowrap;
   }
 }
 
@@ -1785,6 +1856,10 @@ a.score-action {
 
 [data-theme="light"] .division-label {
   background: #ebebea;
+  border-color: var(--paper-edge);
+}
+
+[data-theme="light"] .label-column-toggle {
   border-color: var(--paper-edge);
 }
 

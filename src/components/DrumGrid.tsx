@@ -208,6 +208,7 @@ export default function DrumGrid() {
     "rock" | "pop" | "shuffle" | ""
   >("rock");
   const [showExportMenu, setShowExportMenu] = useState(false);
+  const [labelsCollapsed, setLabelsCollapsed] = useState(true);
   const [subdivisionsByBeat, setSubdivisionsByBeat] = useState<number[]>(
     () => Array.from({ length: 2 * beatsPerMeasure }, () => 4)
   );
@@ -671,14 +672,30 @@ export default function DrumGrid() {
       </div>
 
       <div
-        className="staff-wrap"
+        className={`staff-wrap ${
+          labelsCollapsed ? "labels-collapsed" : "labels-expanded"
+        }`}
         role="grid"
         aria-label="Drum staff grid"
         style={{ ["--cell-size" as string]: `${cellSize}px` }}
       >
         <div className="grid-division" aria-label="Division grid header">
           <div className="division-label">
-            <span>{t("division.label")}</span>
+            <span className="division-label-text">{t("division.label")}</span>
+            <button
+              type="button"
+              className="label-column-toggle"
+              onClick={() => setLabelsCollapsed((prev) => !prev)}
+              aria-expanded={!labelsCollapsed}
+              aria-label={t(
+                labelsCollapsed ? "division.labels.expand" : "division.labels.collapse"
+              )}
+              title={t(
+                labelsCollapsed ? "division.labels.expand" : "division.labels.collapse"
+              )}
+            >
+              <span aria-hidden>{labelsCollapsed ? "»" : "«"}</span>
+            </button>
           </div>
           <div
             className="division-grid"
