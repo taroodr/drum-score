@@ -1,4 +1,4 @@
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, SOCIAL_PROFILES } from "@/lib/site";
 import { localePath } from "@/lib/locales";
 
 const ORG_ID = `${SITE_URL}/#organization`;
@@ -20,6 +20,7 @@ export function siteGraph(locale: string, description: string) {
         name: "Drum Score Lab",
         url: `${SITE_URL}/`,
         logo: `${SITE_URL}/ogp.png`,
+        sameAs: SOCIAL_PROFILES,
       },
       {
         "@type": "WebSite",

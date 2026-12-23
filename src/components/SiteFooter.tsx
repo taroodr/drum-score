@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
 import { localePath } from "@/lib/locales";
+import { INSTAGRAM_URL } from "@/lib/site";
 
 const languageOptions = [
   { code: "nl", label: "Nederlands" },
@@ -47,6 +48,10 @@ export default function SiteFooter() {
           <a href={localePath(locale, "/privacy")}>{t("footer.privacy")}</a>
           <span className="footer-sep">·</span>
           <a href={localePath(locale, "/contact")}>{t("footer.contact")}</a>
+          <span className="footer-sep">·</span>
+          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer me">
+            Instagram
+          </a>
         </div>
         <div className="footer-language">
           <span className="select-icon" aria-hidden>

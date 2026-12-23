@@ -23,6 +23,7 @@ declare module 'verovio/esm' {
     }): void;
     loadData(data: string): boolean;
     renderToSVG(page: number): string;
+    renderToTimemap(options?: Record<string, unknown>): unknown;
     getPageCount(): number;
   }
 }

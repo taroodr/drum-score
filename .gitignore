@@ -47,3 +47,7 @@ next-env.d.ts
 # local scratch files
 /tmp/
 /.wrangler/
+
+# instagram carousels (regenerate with npm run instagram:posts)
+/instagram/posts/
+/instagram/reels/
