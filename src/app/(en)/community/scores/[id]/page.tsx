@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import JsonLd from "@/components/JsonLd";
+import { scoreSchema, breadcrumbList } from "@/lib/structuredData";
 import { notFound } from "next/navigation";
-import { supportedLocales, localePath } from "@/lib/locales";
+import { pageSeo } from "@/lib/locales";
 import { getPublicScoreServer } from "@/lib/firestorePublicServer";
 import CopyScoreToEditorButton from "@/components/CopyScoreToEditorButton";
 import VerovioViewer from "@/components/VerovioViewerClient";
 import { buildMusicXml, type NoteType } from "@/lib/musicXml";
 import AdBanner from "@/components/AdBanner";
+import { scoreDescriptionText, scoreFacts } from "@/lib/scoreSummary";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -17,19 +20,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!score) return {};
 
   const title = `${score.title} | Community Drum Score`;
-  const description = score.authorNameVisible && score.authorDisplayNameSnapshot
-    ? `Public drum score by ${score.authorDisplayNameSnapshot}.`
-    : "Public drum score from Drum Score Lab community.";
+  const description = scoreDescriptionText(score, "en");
 
   return {
     title,
     description,
-    alternates: {
-      canonical: `/community/scores/${resolved.id}`,
-      languages: Object.fromEntries(
-        supportedLocales.map((code) => [code, localePath(code, `/community/scores/${resolved.id}`)])
-      ),
-    },
+    ...pageSeo("en", `/community/scores/${resolved.id}`),
   };
 }
 
@@ -37,6 +33,9 @@ export default async function CommunityScoreDetailPage({ params }: PageProps) {
   const resolved = await params;
   const score = await getPublicScoreServer(resolved.id);
   if (!score) notFound();
+  const textLang = "en";
+  const scoreDescription = scoreDescriptionText(score, textLang);
+  const facts = scoreFacts(score, textLang);
 
   const notesMap = new Map<string, { duration: number; type: NoteType }>();
   score.data.notes.forEach((note) => {
@@ -61,6 +60,23 @@ export default async function CommunityScoreDetailPage({ params }: PageProps) {
 
   return (
     <main className="legal-page content-page">
+      <JsonLd
+        data={[
+          scoreSchema({
+            path: `/community/scores/${resolved.id}`,
+            name: score.title,
+            description: scoreDescription,
+            dateModified: score.updatedAt,
+            authorName: score.authorNameVisible ? score.authorDisplayNameSnapshot ?? undefined : undefined,
+            authorUsername: score.authorNameVisible ? score.authorUsernameSnapshot ?? undefined : undefined,
+          }),
+          breadcrumbList([
+            { name: "Drum Score Lab", path: "/" },
+            { name: "Community Scores", path: "/community/scores" },
+            { name: score.title, path: `/community/scores/${resolved.id}` },
+          ]),
+        ]}
+      />
       <h1>{score.title}</h1>
       <p className="legal-updated">
         Updated: {score.updatedAt.toLocaleDateString()}
@@ -77,6 +93,18 @@ export default async function CommunityScoreDetailPage({ params }: PageProps) {
       <div className="osmd-panel">
         <VerovioViewer musicXml={musicXml} />
       </div>
+      <section className="legal-section">
+        <h2>About this score</h2>
+        <p>{scoreDescription}</p>
+        <ul>
+          <li>Time signature: {facts.timeSignature}</li>
+          <li>Measures: {facts.measures}</li>
+          <li>Notes: {facts.noteCount}</li>
+          {facts.instruments.length > 0 && (
+            <li>Instruments: {facts.instruments.join(", ")}</li>
+          )}
+        </ul>
+      </section>
       <AdBanner slot="5913847260" format="auto" />
     </main>
   );

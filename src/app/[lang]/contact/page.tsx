@@ -2,6 +2,16 @@ type PageProps = {
   params: Promise<{ lang: string }>;
 };
 
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const resolved = await params;
+  const isJa = resolved.lang === "ja";
+  return {
+    title: isJa ? "お問い合わせ | Drum Score Lab" : "Contact | Drum Score Lab",
+    description: isJa ? "Drum Score Lab へのご質問、ご要望、ご相談はこちらから。" : "Contact Drum Score Lab for questions, feedback, or business inquiries.",
+    ...pageSeo(resolved.lang, "/contact"),
+  };
+}
+
 export function generateStaticParams() {
   return routeLocales.map((lang) => ({ lang }));
 }
@@ -23,11 +33,9 @@ const content = {
 
 export default async function ContactPage({ params }: PageProps) {
   const resolved = await params;
-  const lang = resolved.lang === "ja" ? "ja" : "en";
   const copy = content[resolved.lang === "ja" ? "ja" : "en"];
   return (
     <main className="legal-page">
-      <link rel="canonical" href={`${SITE_URL}${localePath(lang, "/contact")}`} />
       <h1>{copy.title}</h1>
       <p>{copy.intro}</p>
       <div className="contact-form">
@@ -47,5 +55,5 @@ export default async function ContactPage({ params }: PageProps) {
     </main>
   );
 }
-import { supportedLocales, routeLocales, localePath } from "@/lib/locales";
-import { SITE_URL } from "@/lib/site";
+import type { Metadata } from "next";
+import { routeLocales, pageSeo } from "@/lib/locales";

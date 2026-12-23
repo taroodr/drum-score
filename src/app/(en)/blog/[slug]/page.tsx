@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import JsonLd from "@/components/JsonLd";
+import { articleSchema, breadcrumbList } from "@/lib/structuredData";
 import { notFound } from "next/navigation";
 import { getTutorialBySlug, tutorialArticles } from "@/lib/content";
-import { supportedLocales, localePath } from "@/lib/locales";
+import { pageSeo } from "@/lib/locales";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -21,15 +23,7 @@ export async function generateMetadata({
   return {
     title: article.en.title,
     description: article.en.description,
-    alternates: {
-      canonical: `/blog/${slug}`,
-      languages: Object.fromEntries(
-        supportedLocales.map((code) => [
-          code,
-          localePath(code, `/blog/${slug}`),
-        ])
-      ),
-    },
+    ...pageSeo("en", `/blog/${slug}`),
   };
 }
 
@@ -42,6 +36,23 @@ export default async function BlogArticlePage({ params }: PageProps) {
 
   return (
     <main className="legal-page content-page">
+      <JsonLd
+        data={[
+          articleSchema({
+            path: `/blog/${slug}`,
+            headline: article.en.title,
+            description: article.en.description,
+            datePublished: article.updatedAt,
+            dateModified: article.updatedAt,
+            locale: "en",
+          }),
+          breadcrumbList([
+            { name: "Drum Score Lab", path: "/" },
+            { name: "Blog", path: "/blog" },
+            { name: article.en.title, path: `/blog/${slug}` },
+          ]),
+        ]}
+      />
       <h1>{article.en.title}</h1>
       <p className="legal-updated">Updated: {article.updatedAt}</p>
       <p className="legal-intro">{article.en.intro}</p>

@@ -8,11 +8,13 @@ import SiteFooter from "@/components/SiteFooter";
 import {
   supportedLocales,
   routeLocales,
-  localePath,
+  pageSeo,
   type SupportedLocale,
 } from "@/lib/locales";
 import "../globals.css";
 import { SITE_URL } from "@/lib/site";
+import JsonLd from "@/components/JsonLd";
+import { siteGraph } from "@/lib/structuredData";
 
 const localeMetadata: Record<string, { title: string; description: string }> = {
   nl: {
@@ -129,20 +131,15 @@ export async function generateMetadata({
     openGraph: {
       title: meta.title,
       description: meta.description,
-      images: ["/ogp.svg"],
+      images: ["/ogp.png"],
     },
     twitter: {
       card: "summary_large_image",
       title: meta.title,
       description: meta.description,
-      images: ["/ogp.svg"],
+      images: ["/ogp.png"],
     },
-    alternates: {
-      canonical: localePath(resolved.lang),
-      languages: Object.fromEntries(
-        supportedLocales.map((code) => [code, localePath(code)])
-      ),
-    },
+    ...pageSeo(resolved.lang, "", { allLocales: true }),
   };
 }
 
@@ -174,23 +171,6 @@ export default async function LangLayout({
       ? (resolved.lang as SupportedLocale)
       : "en"
   ) as SupportedLocale;
-  const appJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: "Drum Score Lab",
-    applicationCategory: "MultimediaApplication",
-    operatingSystem: "Web",
-    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-    url: `${SITE_URL}${localePath(lang)}`,
-  };
-  const webAppJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "WebApplication",
-    name: "Drum Score Lab",
-    applicationCategory: "MusicApplication",
-    operatingSystem: "Web",
-    url: `${SITE_URL}${localePath(lang)}`,
-  };
   return (
     <html lang={lang} suppressHydrationWarning>
       <head>
@@ -202,10 +182,6 @@ export default async function LangLayout({
         <meta
           name="google-site-verification"
           content="wgg4ZJDsT72_ZuL73pESVOUTf_ZMqs35qigFKydLpus"
-        />
-        <meta
-          name="keywords"
-          content="drum notation, drum score, drum notation editor, drum score builder, sheet music editor, MIDI export"
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -242,18 +218,7 @@ export default async function LangLayout({
         <ThemeProvider>
           <LanguageProvider initialLocale={lang}>
             <AuthProvider>
-              <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{
-                  __html: JSON.stringify(appJsonLd),
-                }}
-              />
-              <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{
-                  __html: JSON.stringify(webAppJsonLd),
-                }}
-              />
+              <JsonLd data={siteGraph(lang, (localeMetadata[lang] ?? defaultMeta).description)} />
               <SiteHeader />
               {children}
               <SiteFooter />

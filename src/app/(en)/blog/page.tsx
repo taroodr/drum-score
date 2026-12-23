@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { supportedLocales, localePath } from "@/lib/locales";
+import { pageSeo } from "@/lib/locales";
 import { tutorialArticles } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Drum Blog and Tutorials",
   description:
     "Tutorial articles for drum notation reading, 8 beat practice, and groove building.",
-  alternates: {
-    canonical: "/blog",
-    languages: Object.fromEntries(
-      supportedLocales.map((code) => [code, localePath(code, "/blog")])
-    ),
-  },
+  ...pageSeo("en", "/blog"),
 };
 
 export default function BlogIndexPage() {

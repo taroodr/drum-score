@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import JsonLd from "@/components/JsonLd";
+import { scoreSchema, breadcrumbList } from "@/lib/structuredData";
 import { notFound } from "next/navigation";
-import { supportedLocales, localePath } from "@/lib/locales";
+import { localePath, pageSeo, isContentLocale } from "@/lib/locales";
 import { getPublicScoreServer } from "@/lib/firestorePublicServer";
 import CopyScoreToEditorButton from "@/components/CopyScoreToEditorButton";
 import VerovioViewer from "@/components/VerovioViewerClient";
 import { buildMusicXml, type NoteType } from "@/lib/musicXml";
 import AdBanner from "@/components/AdBanner";
+import { scoreDescriptionText, scoreFacts } from "@/lib/scoreSummary";
 
 type PageProps = {
   params: Promise<{ lang: string; id: string }>;
@@ -20,26 +23,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const title = isJa
     ? `${score.title} | 公開ドラム譜`
     : `${score.title} | Community Drum Score`;
-  const description = score.authorNameVisible && score.authorDisplayNameSnapshot
-    ? isJa
-      ? `${score.authorDisplayNameSnapshot} が公開したドラム譜面。`
-      : `Public drum score by ${score.authorDisplayNameSnapshot}.`
-    : isJa
-      ? "Drum Score Labコミュニティの公開譜面。"
-      : "Public drum score from Drum Score Lab community.";
+  const description = scoreDescriptionText(score, isJa ? "ja" : "en");
 
   return {
     title,
     description,
-    alternates: {
-      canonical: localePath(resolved.lang, `/community/scores/${resolved.id}`),
-      languages: Object.fromEntries(
-        supportedLocales.map((code) => [
-          code,
-          localePath(code, `/community/scores/${resolved.id}`),
-        ])
-      ),
-    },
+    ...pageSeo(resolved.lang, `/community/scores/${resolved.id}`),
   };
 }
 
@@ -48,6 +37,10 @@ export default async function CommunityScoreDetailPage({ params }: PageProps) {
   const isJa = resolved.lang === "ja";
   const score = await getPublicScoreServer(resolved.id);
   if (!score) notFound();
+  const textLang = isJa ? "ja" : "en";
+  const scoreDescription = scoreDescriptionText(score, textLang);
+  const facts = scoreFacts(score, textLang);
+  const seoLang = isContentLocale(resolved.lang) ? resolved.lang : "en";
 
   const notesMap = new Map<string, { duration: number; type: NoteType }>();
   score.data.notes.forEach((note) => {
@@ -72,6 +65,23 @@ export default async function CommunityScoreDetailPage({ params }: PageProps) {
 
   return (
     <main className="legal-page content-page">
+      <JsonLd
+        data={[
+          scoreSchema({
+            path: localePath(seoLang, `/community/scores/${resolved.id}`),
+            name: score.title,
+            description: scoreDescription,
+            dateModified: score.updatedAt,
+            authorName: score.authorNameVisible ? score.authorDisplayNameSnapshot ?? undefined : undefined,
+            authorUsername: score.authorNameVisible ? score.authorUsernameSnapshot ?? undefined : undefined,
+          }),
+          breadcrumbList([
+            { name: "Drum Score Lab", path: localePath(seoLang) },
+            { name: isJa ? "公開譜面" : "Community Scores", path: localePath(seoLang, "/community/scores") },
+            { name: score.title, path: localePath(seoLang, `/community/scores/${resolved.id}`) },
+          ]),
+        ]}
+      />
       <h1>{score.title}</h1>
       <p className="legal-updated">
         {isJa ? "更新日" : "Updated"}: {score.updatedAt.toLocaleDateString()}
@@ -88,6 +98,18 @@ export default async function CommunityScoreDetailPage({ params }: PageProps) {
       <div className="osmd-panel">
         <VerovioViewer musicXml={musicXml} />
       </div>
+      <section className="legal-section">
+        <h2>{isJa ? "この譜面について" : "About this score"}</h2>
+        <p>{scoreDescription}</p>
+        <ul>
+          <li>{isJa ? "拍子" : "Time signature"}: {facts.timeSignature}</li>
+          <li>{isJa ? "小節数" : "Measures"}: {facts.measures}</li>
+          <li>{isJa ? "音符数" : "Notes"}: {facts.noteCount}</li>
+          {facts.instruments.length > 0 && (
+            <li>{isJa ? "使用楽器" : "Instruments"}: {facts.instruments.join(", ")}</li>
+          )}
+        </ul>
+      </section>
       <AdBanner slot="5913847260" format="auto" />
     </main>
   );

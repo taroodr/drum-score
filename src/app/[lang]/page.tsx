@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import DrumGrid from "@/components/DrumGridClient";
+import JsonLd from "@/components/JsonLd";
+import { profileSchema } from "@/lib/structuredData";
 import PublicProfilePageClient from "@/components/PublicProfilePageClientLoader";
 import { routeLocales } from "@/lib/locales";
 import { notFound } from "next/navigation";
@@ -53,13 +55,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     openGraph: {
       title,
       description,
-      images: [profile.avatarUrl || "/ogp.svg"],
+      images: [profile.avatarUrl || "/ogp.png"],
     },
     twitter: {
       card: "summary",
       title,
       description,
-      images: [profile.avatarUrl || "/ogp.svg"],
+      images: [profile.avatarUrl || "/ogp.png"],
     },
   };
 }
@@ -81,7 +83,17 @@ export default async function LangPage({ params }: PageProps) {
   }
 
   return (
-    <PublicProfilePageClient
+    <>
+      <JsonLd
+        data={profileSchema({
+          username: profile.username,
+          displayName: profile.displayName,
+          bio: profile.bio,
+          avatarUrl: profile.avatarUrl,
+          links: profile.links,
+        })}
+      />
+      <PublicProfilePageClient
       initialProfile={{
         username: profile.username,
         displayName: profile.displayName,
@@ -89,6 +101,7 @@ export default async function LangPage({ params }: PageProps) {
         bio: profile.bio,
         links: profile.links,
       }}
-    />
+      />
+    </>
   );
 }

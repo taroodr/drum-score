@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import JsonLd from "@/components/JsonLd";
+import { articleSchema, breadcrumbList } from "@/lib/structuredData";
 import { notFound } from "next/navigation";
 import { getTutorialBySlug, tutorialArticles } from "@/lib/content";
-import { supportedLocales, routeLocales, localePath } from "@/lib/locales";
+import { routeLocales, localePath, pageSeo } from "@/lib/locales";
 
 type PageProps = {
   params: Promise<{ lang: string; slug: string }>;
@@ -23,12 +25,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: copy.title,
     description: copy.description,
-    alternates: {
-      canonical: localePath(resolved.lang, `/blog/${resolved.slug}`),
-      languages: Object.fromEntries(
-        supportedLocales.map((code) => [code, localePath(code, `/blog/${resolved.slug}`)])
-      ),
-    },
+    ...pageSeo(resolved.lang, `/blog/${resolved.slug}`),
   };
 }
 
@@ -43,6 +40,23 @@ export default async function BlogArticlePage({ params }: PageProps) {
 
   return (
     <main className="legal-page content-page">
+      <JsonLd
+        data={[
+          articleSchema({
+            path: localePath(lang, `/blog/${resolved.slug}`),
+            headline: copy.title,
+            description: copy.description,
+            datePublished: article.updatedAt,
+            dateModified: article.updatedAt,
+            locale: lang,
+          }),
+          breadcrumbList([
+            { name: "Drum Score Lab", path: localePath(lang) },
+            { name: lang === "ja" ? "ブログ" : "Blog", path: localePath(lang, "/blog") },
+            { name: copy.title, path: localePath(lang, `/blog/${resolved.slug}`) },
+          ]),
+        ]}
+      />
       <h1>{copy.title}</h1>
       <p className="legal-updated">Updated: {article.updatedAt}</p>
       <p className="legal-intro">{copy.intro}</p>

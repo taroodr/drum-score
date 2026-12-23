@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { supportedLocales, routeLocales, localePath } from "@/lib/locales";
+import { routeLocales, localePath, pageSeo } from "@/lib/locales";
 import { listPublicScoresServer } from "@/lib/firestorePublicServer";
 import AdBanner from "@/components/AdBanner";
 
@@ -21,12 +21,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     description: isJa
       ? "ユーザーが公開したドラム譜面を一覧できます。"
       : "Browse public drum scores shared by all users.",
-    alternates: {
-      canonical: localePath(resolved.lang, "/community/scores"),
-      languages: Object.fromEntries(
-        supportedLocales.map((code) => [code, localePath(code, "/community/scores")])
-      ),
-    },
+    ...pageSeo(resolved.lang, "/community/scores"),
   };
 }
 

@@ -1,15 +1,10 @@
 import type { Metadata } from "next";
-import { supportedLocales, localePath } from "@/lib/locales";
+import { pageSeo } from "@/lib/locales";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | Drum Score Lab",
   description: "Privacy policy for Drum Score Lab.",
-  alternates: {
-    canonical: "/privacy",
-    languages: Object.fromEntries(
-      supportedLocales.map((code) => [code, localePath(code, "/privacy")])
-    ),
-  },
+  ...pageSeo("en", "/privacy"),
 };
 
 const copy = {

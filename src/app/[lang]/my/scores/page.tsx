@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import MyScoresPageClient from "@/components/MyScoresPageClientLoader";
-import { supportedLocales, routeLocales, localePath } from "@/lib/locales";
+import { routeLocales, pageSeo } from "@/lib/locales";
 
 type PageProps = {
   params: Promise<{ lang: string }>;
@@ -18,12 +18,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     description: isJa
       ? "クラウド保存した譜面と公開状況を確認できます。"
       : "Manage your cloud scores and check public links.",
-    alternates: {
-      canonical: localePath(resolved.lang, "/my/scores"),
-      languages: Object.fromEntries(
-        supportedLocales.map((code) => [code, localePath(code, "/my/scores")])
-      ),
-    },
+    ...pageSeo(resolved.lang, "/my/scores"),
+    robots: { index: false, follow: false },
   };
 }
 

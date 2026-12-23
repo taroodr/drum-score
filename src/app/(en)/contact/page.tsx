@@ -1,15 +1,10 @@
 import type { Metadata } from "next";
-import { supportedLocales, localePath } from "@/lib/locales";
+import { pageSeo } from "@/lib/locales";
 
 export const metadata: Metadata = {
   title: "Contact | Drum Score Lab",
   description: "Contact Drum Score Lab for questions, feedback, or business inquiries.",
-  alternates: {
-    canonical: "/contact",
-    languages: Object.fromEntries(
-      supportedLocales.map((code) => [code, localePath(code, "/contact")])
-    ),
-  },
+  ...pageSeo("en", "/contact"),
 };
 
 export default function ContactPage() {

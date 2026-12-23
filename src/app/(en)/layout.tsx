@@ -5,9 +5,14 @@ import { AuthProvider } from "@/components/AuthProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import { supportedLocales, localePath } from "@/lib/locales";
+import { pageSeo } from "@/lib/locales";
 import "../globals.css";
 import { SITE_URL } from "@/lib/site";
+import JsonLd from "@/components/JsonLd";
+import { siteGraph } from "@/lib/structuredData";
+
+const defaultDescription =
+  "Drum Score Lab is a free online drum notation editor: click to place notes, play them back, and export PDF, PNG or MIDI.";
 
 export const metadata: Metadata = {
   title: "Drum Notation Editor | Free Drum Score Builder - Drum Score Lab",
@@ -18,21 +23,16 @@ export const metadata: Metadata = {
     title: "Drum Notation Editor | Free Drum Score Builder - Drum Score Lab",
     description:
       "Create drum notation for free. Click to input, play back, and export to PDF or MIDI.",
-    images: ["/ogp.svg"],
+    images: ["/ogp.png"],
   },
   twitter: {
     card: "summary_large_image",
     title: "Drum Notation Editor | Free Drum Score Builder - Drum Score Lab",
     description:
       "Create drum notation for free. Click to input, play back, and export to PDF or MIDI.",
-    images: ["/ogp.svg"],
+    images: ["/ogp.png"],
   },
-  alternates: {
-    canonical: "/",
-    languages: Object.fromEntries(
-      supportedLocales.map((code) => [code, localePath(code)])
-    ),
-  },
+  ...pageSeo("en", "", { allLocales: true }),
 };
 
 const themeScript = `
@@ -51,23 +51,6 @@ const themeScript = `
 `;
 
 export default function EnLayout({ children }: { children: React.ReactNode }) {
-  const appJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: "Drum Score Lab",
-    applicationCategory: "MultimediaApplication",
-    operatingSystem: "Web",
-    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-    url: `${SITE_URL}/`,
-  };
-  const webAppJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "WebApplication",
-    name: "Drum Score Lab",
-    applicationCategory: "MusicApplication",
-    operatingSystem: "Web",
-    url: `${SITE_URL}/`,
-  };
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -80,10 +63,6 @@ export default function EnLayout({ children }: { children: React.ReactNode }) {
           name="google-site-verification"
           content="wgg4ZJDsT72_ZuL73pESVOUTf_ZMqs35qigFKydLpus"
         />
-        <meta
-          name="keywords"
-          content="drum notation, drum score, drum notation editor, drum score builder, sheet music editor, MIDI export"
-        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"
@@ -94,8 +73,6 @@ export default function EnLayout({ children }: { children: React.ReactNode }) {
           href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap"
           rel="stylesheet"
         />
-        {/* Figma capture script - remove after capture */}
-        <script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script>
       </head>
       <body>
         <Script
@@ -121,18 +98,7 @@ export default function EnLayout({ children }: { children: React.ReactNode }) {
         <ThemeProvider>
           <LanguageProvider initialLocale="en">
             <AuthProvider>
-              <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{
-                  __html: JSON.stringify(appJsonLd),
-                }}
-              />
-              <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{
-                  __html: JSON.stringify(webAppJsonLd),
-                }}
-              />
+              <JsonLd data={siteGraph("en", defaultDescription)} />
               <SiteHeader />
               {children}
               <SiteFooter />

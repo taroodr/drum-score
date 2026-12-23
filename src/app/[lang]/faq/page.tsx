@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import JsonLd from "@/components/JsonLd";
+import { faqPage, breadcrumbList } from "@/lib/structuredData";
 import { faqContent } from "@/lib/content";
-import { supportedLocales, routeLocales, localePath } from "@/lib/locales";
+import { routeLocales, localePath, pageSeo, isContentLocale } from "@/lib/locales";
 
 type PageProps = {
   params: Promise<{ lang: string }>;
@@ -20,19 +22,26 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       lang === "ja"
         ? "ドラム譜の読み方、8ビート練習、書き出し方法などよくある質問をまとめています。"
         : "Common questions about drum notation reading, 8 beat practice, and export workflow.",
-    alternates: {
-      canonical: localePath(resolved.lang, "/faq"),
-      languages: Object.fromEntries(supportedLocales.map((code) => [code, localePath(code, "/faq")])),
-    },
+    ...pageSeo(resolved.lang, "/faq"),
   };
 }
 
 export default async function FaqPage({ params }: PageProps) {
   const resolved = await params;
   const copy = faqContent[resolved.lang === "ja" ? "ja" : "en"];
+  const seoLang = isContentLocale(resolved.lang) ? resolved.lang : "en";
 
   return (
     <main className="legal-page content-page">
+      <JsonLd
+        data={[
+          faqPage(copy.items, seoLang),
+          breadcrumbList([
+            { name: "Drum Score Lab", path: localePath(seoLang) },
+            { name: copy.title, path: localePath(seoLang, "/faq") },
+          ]),
+        ]}
+      />
       <h1>{copy.title}</h1>
       <p className="legal-updated">{copy.updated}</p>
       <div className="faq-list">

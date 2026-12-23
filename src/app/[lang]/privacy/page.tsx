@@ -2,6 +2,16 @@ type PageProps = {
   params: Promise<{ lang: string }>;
 };
 
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const resolved = await params;
+  const isJa = resolved.lang === "ja";
+  return {
+    title: isJa ? "プライバシーポリシー | Drum Score Lab" : "Privacy Policy | Drum Score Lab",
+    description: isJa ? "Drum Score Lab のプライバシーポリシー。" : "Privacy policy for Drum Score Lab.",
+    ...pageSeo(resolved.lang, "/privacy"),
+  };
+}
+
 export function generateStaticParams() {
   return routeLocales.map((lang) => ({ lang }));
 }
@@ -181,11 +191,9 @@ const content = {
 
 export default async function PrivacyPage({ params }: PageProps) {
   const resolved = await params;
-  const lang = resolved.lang === "ja" ? "ja" : "en";
   const copy = content[resolved.lang === "ja" ? "ja" : "en"];
   return (
     <main className="legal-page">
-      <link rel="canonical" href={`${SITE_URL}${localePath(lang, "/privacy")}`} />
       <h1>{copy.title}</h1>
       <p className="legal-updated">{copy.updated}</p>
       <p className="legal-intro">{copy.intro}</p>
@@ -290,5 +298,5 @@ export default async function PrivacyPage({ params }: PageProps) {
     </main>
   );
 }
-import { supportedLocales, routeLocales, localePath } from "@/lib/locales";
-import { SITE_URL } from "@/lib/site";
+import type { Metadata } from "next";
+import { routeLocales, pageSeo } from "@/lib/locales";

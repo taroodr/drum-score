@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { supportedLocales, localePath } from "@/lib/locales";
+import { pageSeo } from "@/lib/locales";
 import { listPublicScoresServer } from "@/lib/firestorePublicServer";
 import AdBanner from "@/components/AdBanner";
 
@@ -11,12 +11,7 @@ type PageProps = {
 export const metadata: Metadata = {
   title: "Community Drum Scores | Drum Score Lab",
   description: "Browse public drum scores shared by all users.",
-  alternates: {
-    canonical: "/community/scores",
-    languages: Object.fromEntries(
-      supportedLocales.map((code) => [code, localePath(code, "/community/scores")])
-    ),
-  },
+  ...pageSeo("en", "/community/scores"),
 };
 
 export default async function CommunityScoresPage({ searchParams }: PageProps) {
