@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import DrumGrid from "@/components/DrumGridClient";
 import JsonLd from "@/components/JsonLd";
+import HomeIntro from "@/components/HomeIntro";
 import { profileSchema } from "@/lib/structuredData";
 import PublicProfilePageClient from "@/components/PublicProfilePageClientLoader";
 import { routeLocales } from "@/lib/locales";
@@ -69,7 +70,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function LangPage({ params }: PageProps) {
   const resolved = await params;
   if (isRouteLocaleSegment(resolved.lang)) {
-    return <DrumGrid />;
+    return (
+      <>
+        <DrumGrid />
+        <HomeIntro lang={resolved.lang} />
+      </>
+    );
   }
 
   const username = normalizeUsername(resolved.lang);
