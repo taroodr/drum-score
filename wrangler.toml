@@ -13,6 +13,12 @@ routes = [
   { pattern = "www.drumscorelab.com", custom_domain = true },
 ]
 
+# Contact form mail. Email Routing must be enabled on drumscorelab.com and
+# the destination address verified there.
+[[send_email]]
+name = "CONTACT_EMAIL"
+destination_address = "drumscorelabjp@gmail.com"
+
 [assets]
 directory = ".open-next/assets"
 binding = "ASSETS"

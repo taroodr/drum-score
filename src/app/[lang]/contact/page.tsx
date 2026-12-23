@@ -38,22 +38,11 @@ export default async function ContactPage({ params }: PageProps) {
     <main className="legal-page">
       <h1>{copy.title}</h1>
       <p>{copy.intro}</p>
-      <div className="contact-form">
-        <iframe
-          src="https://docs.google.com/forms/d/e/1FAIpQLSftolPQPn0tbax9IJK32hDHAelneZSryFKavU5BpZcbUZU56g/viewform?embedded=true"
-          title="Contact form"
-          frameBorder="0"
-          marginHeight={0}
-          marginWidth={0}
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-        >
-          Loading…
-        </iframe>
-      </div>
+      <ContactForm lang={resolved.lang === "ja" ? "ja" : "en"} />
       <p className="legal-updated">{copy.responseNote}</p>
     </main>
   );
 }
 import type { Metadata } from "next";
+import ContactForm from "@/components/ContactForm";
 import { routeLocales, pageSeo } from "@/lib/locales";
