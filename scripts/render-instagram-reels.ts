@@ -17,10 +17,19 @@ import createVerovioModule from "verovio/wasm";
 import { VerovioToolkit } from "verovio/esm";
 import { buildPreview } from "@/lib/communityFeed";
 import { drumKit } from "@/lib/drumKit";
+import {
+  GROOVE_PRESETS,
+  grooveGroupOfInstrument,
+  grooveOffsetSeconds,
+  type GrooveOffsets,
+} from "@/lib/groove";
 import { PREVIEW_VEROVIO_OPTIONS, previewMusicXml } from "@/lib/previewRender";
 import { TICKS_PER_BEAT, type SavedScoreData } from "@/lib/scoreData";
 import { measuresScoreData, type MeasureSpec } from "@/lib/workouts";
-import { reels, type Reel, type ReelSegment } from "./instagram-reels";
+import { reels, type Reel, type ReelFeel, type ReelSegment } from "./instagram-reels";
+
+const feelOffsets = (feel: ReelFeel | undefined): GrooveOffsets =>
+  !feel ? GROOVE_PRESETS.straight : typeof feel === "string" ? GROOVE_PRESETS[feel] : feel;
 
 const W = 1080;
 const H = 1920;
@@ -278,9 +287,11 @@ function timeline(reel: Reel) {
   const slots: Slot[] = [];
   const events: Event[] = [];
   let t = LEAD;
-  const play = (group: number, spec: MeasureSpec, measure: number, secPerQ: number, sceneStart: number) => {
+  const play = (group: number, spec: MeasureSpec, measure: number, secPerQ: number, sceneStart: number, feel: GrooveOffsets) => {
     slots.push({ group, measure, start: t, secPerQ, sceneStart });
-    for (const hit of measureHits(spec)) events.push({ t: t + hit.q * secPerQ, voice: hit.voice, type: hit.type });
+    // The feel only moves the audio; the notation and grid stay on the grid.
+    for (const hit of measureHits(spec))
+      events.push({ t: t + hit.q * secPerQ + grooveOffsetSeconds(feel, grooveGroupOfInstrument(hit.voice)), voice: hit.voice, type: hit.type });
     t += BEATS * secPerQ;
   };
   if (reel.demo) {
@@ -288,12 +299,13 @@ function timeline(reel: Reel) {
     let n = 0;
     scenes.forEach((scene, s) => {
       const sceneStart = t;
-      for (let i = 0; i < scene.measures; i++, n++) play(s, groove[n % groove.length], n % groove.length, 60 / bpm, sceneStart);
+      for (let i = 0; i < scene.measures; i++, n++) play(s, groove[n % groove.length], n % groove.length, 60 / bpm, sceneStart, feelOffsets(reel.feel));
     });
   } else {
     (reel.segments ?? []).forEach((seg, s) => {
       const sceneStart = t;
-      for (let r = 0; r < seg.repeats; r++) seg.score.forEach((spec, m) => play(s, spec, m, 60 / seg.bpm, sceneStart));
+      const feel = feelOffsets(seg.feel ?? reel.feel);
+      for (let r = 0; r < seg.repeats; r++) seg.score.forEach((spec, m) => play(s, spec, m, 60 / seg.bpm, sceneStart, feel));
     });
   }
   // Let the last notes ring a little before the end card.

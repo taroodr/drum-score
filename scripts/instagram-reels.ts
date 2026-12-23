@@ -6,7 +6,11 @@
 // plays. Only original practice patterns, never songs.
 
 import { blogArticles } from "@/lib/articles";
+import type { GrooveOffsets, GroovePreset } from "@/lib/groove";
 import { workouts, type MeasureSpec } from "@/lib/workouts";
+
+/** Playback feel: a preset name or per-instrument offsets in ms (see src/lib/groove.ts). */
+export type ReelFeel = GroovePreset | GrooveOffsets;
 
 export type ReelSegment = {
   /** Shown in the red pill above the notation, e.g. "BPM 80" or "① 1・3拍目". */
@@ -14,6 +18,8 @@ export type ReelSegment = {
   score: readonly MeasureSpec[];
   bpm: number;
   repeats: number;
+  /** Overrides the reel's feel for this segment. */
+  feel?: ReelFeel;
 };
 
 /**
@@ -36,6 +42,8 @@ export type Reel = {
   segments?: ReelSegment[];
   /** Demo reels: scenes over one looping groove. */
   demo?: { groove: readonly MeasureSpec[]; bpm: number; scenes: ReelScene[] };
+  /** Playback feel for the whole reel (default: straight). */
+  feel?: ReelFeel;
   caption: string;
   hashtags: string[];
 };
@@ -191,5 +199,22 @@ BPM 70 → 95
 BPM 85 → 110
 譜面はプロフィールのリンクからエディタで再生できます。`,
     hashtags: [...TAGS, "#オープンハイハット", "#ハイハット"],
+  },
+  {
+    slug: "r07-laidback",
+    eyebrow: "聴き比べ",
+    title: ["正確 vs", "レイドバック"],
+    segments: [
+      { label: "正確", score: example("8beat-practice", "basic"), bpm: 84, repeats: 2, feel: "straight" },
+      { label: "レイドバック", score: example("8beat-practice", "basic"), bpm: 84, repeats: 2, feel: "laidback" },
+    ],
+    caption: `【聴き比べ】同じ8ビートでもノリが変わる🎧
+
+前半は譜面どおり「正確」に、後半は「レイドバック」で再生しています。
+レイドバックは、スネアを少し（約25ミリ秒）後ろに、ハイハットもわずかに後ろにずらした演奏です。キックはほぼジャスト。
+
+ゆったりした曲で「タメ」を出したいときの感覚です。
+エディタの「ノリ」から、楽器ごとにずらす量も自分で調整できます。`,
+    hashtags: [...TAGS, "#レイドバック", "#グルーヴ", "#8ビート"],
   },
 ];

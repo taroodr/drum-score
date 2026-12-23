@@ -72,6 +72,21 @@ demo: {
 - `image` の `src` は `public/` からのパスです。横に細長い画像は小さくなるので避けてください
 - 最後には「ブラウザで今すぐ無料で使えます」の案内画面が自動で付きます（練習リールの場合は「この譜面はエディタで開いて再生できます」）
 
+#### ノリ（レイドバック）
+
+リール全体またはセグメントごとに `feel` を指定すると、音だけを楽器ごとにずらします。譜面とグリッドの表示は、譜面どおりの位置のままです。
+
+```ts
+feel: "laidback",                          // プリセット：straight / laidback / deep
+feel: { kick: 0, snare: 30, hihat: 12, tom: 15, cymbal: 10 },  // ミリ秒で直接指定（＋で後ろ）
+segments: [
+  { label: "正確",         score, bpm: 84, repeats: 2, feel: "straight" },
+  { label: "レイドバック", score, bpm: 84, repeats: 2, feel: "laidback" },  // セグメント側の指定が優先されます
+],
+```
+
+プリセットの値は `src/lib/groove.ts` にあります。エディタの「ノリ」と同じ値です。
+
 ### 2. 書き出す
 
 ```sh

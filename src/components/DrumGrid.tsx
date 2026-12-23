@@ -22,6 +22,7 @@ const VerovioViewer = dynamic(() => import("@/components/VerovioViewer"), {
 });
 import { useAuth } from "@/components/AuthProvider";
 import { signInWithGoogle } from "@/lib/auth";
+import GrooveControl, { useGrooveSetting } from "@/components/GrooveControl";
 import ScoreList from "@/components/ScoreList";
 import { useAudioPlayback } from "@/hooks/useAudioPlayback";
 import { useScoreSave, type SavedGrid } from "@/hooks/useScoreSave";
@@ -279,6 +280,9 @@ export default function DrumGrid({ showHeader = true }: { showHeader?: boolean }
   );
 
   // Audio playback hook
+  // Playback feel (per-instrument timing offsets), kept in this browser.
+  const [groove, setGroove] = useGrooveSetting();
+
   const {
     isPlaying,
     playMidi,
@@ -286,6 +290,7 @@ export default function DrumGrid({ showHeader = true }: { showHeader?: boolean }
     exportStatus,
     setExportStatus,
   } = useAudioPlayback({
+    groove,
     bpm,
     measures,
     beatsPerMeasure,
@@ -749,6 +754,7 @@ export default function DrumGrid({ showHeader = true }: { showHeader?: boolean }
               </select>
             </div>
           </div>
+          <GrooveControl groove={groove} onChange={setGroove} />
           <div className="toolbar-group">
             <label htmlFor="zoom-input">Zoom</label>
             <div className="measure-input">

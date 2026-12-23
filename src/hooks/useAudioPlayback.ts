@@ -3,6 +3,23 @@
 import { useCallback, useRef, useState, useEffect } from "react";
 import { loadDrumSamples, midiToSampleKey } from "@/lib/drumSamples";
 import { parseMidiNotesFromMusicXml } from "@/lib/midi";
+import {
+  GROOVE_MAX_MS,
+  GROOVE_MIN_MS,
+  grooveGroupOfMidi,
+  grooveOffsetSeconds,
+  type GrooveOffsets,
+} from "@/lib/groove";
+
+// Notes are scheduled a little ahead of time instead of all at once, so a
+// change of feel during playback applies to every note not yet scheduled.
+// The lookahead (minus one interval) must exceed the widest gap between two
+// groups' offsets (GROOVE_MAX_MS - GROOVE_MIN_MS = 90 ms), since notes are
+// taken in grid order.
+const LOOKAHEAD_SECONDS = 0.15;
+// Background tabs throttle timers to ~1 s: schedule further ahead there.
+const HIDDEN_LOOKAHEAD_SECONDS = 1.5;
+const SCHEDULER_INTERVAL_MS = 25;
 
 type TickToPixelFn = (tick: number) => number;
 
@@ -12,6 +29,8 @@ interface UseAudioPlaybackOptions {
   beatsPerMeasure: number;
   ticksPerBeat: number;
   musicXml: string;
+  /** Per-instrument timing offsets (ms) for a laid-back / pushed feel. */
+  groove: GrooveOffsets;
   tickToPixelXRef: React.RefObject<TickToPixelFn>;
   staffGridRef: React.RefObject<HTMLDivElement | null>;
   cursorRef: React.RefObject<HTMLDivElement | null>;
@@ -31,6 +50,7 @@ export function useAudioPlayback({
   beatsPerMeasure,
   ticksPerBeat,
   musicXml,
+  groove,
   tickToPixelXRef,
   staffGridRef,
   cursorRef,
@@ -44,6 +64,12 @@ export function useAudioPlayback({
   const playbackSourcesRef = useRef<AudioBufferSourceNode[]>([]);
   const playbackTimeoutsRef = useRef<number[]>([]);
   const rafIdRef = useRef(0);
+  const schedulerRef = useRef(0);
+  // Latest feel, read by the scheduler while playing.
+  const grooveRef = useRef(groove);
+  useEffect(() => {
+    grooveRef.current = groove;
+  }, [groove]);
 
   useEffect(() => {
     return () => {
@@ -122,6 +148,8 @@ export function useAudioPlayback({
       }
     });
     playbackSourcesRef.current = [];
+    window.clearInterval(schedulerRef.current);
+    schedulerRef.current = 0;
     playbackTimeoutsRef.current.forEach((timer) => window.clearTimeout(timer));
     playbackTimeoutsRef.current = [];
     setExportStatus(null);
@@ -150,37 +178,54 @@ export function useAudioPlayback({
       setExportStatus({ key: "status.playing.loading" });
       const buffers = await ensureSamplesLoaded(context);
 
-      const startAt = context.currentTime + 0.05;
+      // Leave room for notes pushed ahead of the beat (up to GROOVE_MIN_MS).
+      const startAt = context.currentTime + 0.05 - GROOVE_MIN_MS / 1000;
       const secondsPerQuarter = 60 / bpm;
       const secondsPerTick = secondsPerQuarter / divisions;
 
-      notes.forEach((note) => {
-        const startTime = startAt + note.startTick * secondsPerTick;
-        const endTime =
-          startAt + (note.startTick + note.duration) * secondsPerTick;
-        const sampleKey = midiToSampleKey(note.midi);
-        const buffer = sampleKey ? buffers.get(sampleKey) : undefined;
-        if (!buffer) return;
-        const source = context.createBufferSource();
-        source.buffer = buffer;
-        const gain = context.createGain();
-        const velocityGain = (note.velocity / 100) * 0.9;
-        gain.gain.setValueAtTime(velocityGain, startTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, endTime + 0.02);
-        source.connect(gain).connect(context.destination);
-        source.start(startTime);
-        playbackSourcesRef.current.push(source);
-      });
+      const queue = [...notes].sort((a, b) => a.startTick - b.startTick);
+      let next = 0;
+      const scheduleAhead = () => {
+        const horizon =
+          context.currentTime + (document.hidden ? HIDDEN_LOOKAHEAD_SECONDS : LOOKAHEAD_SECONDS);
+        const groove = grooveRef.current;
+        while (next < queue.length) {
+          const note = queue[next];
+          const offset = grooveOffsetSeconds(groove, grooveGroupOfMidi(note.midi));
+          const gridTime = startAt + note.startTick * secondsPerTick;
+          if (gridTime + offset > horizon) break;
+          next++;
+          const sampleKey = midiToSampleKey(note.midi);
+          const buffer = sampleKey ? buffers.get(sampleKey) : undefined;
+          if (!buffer) continue;
+          const startTime = Math.max(context.currentTime, gridTime + offset);
+          const endTime = gridTime + note.duration * secondsPerTick + offset;
+          const source = context.createBufferSource();
+          source.buffer = buffer;
+          const gain = context.createGain();
+          const velocityGain = (note.velocity / 100) * 0.9;
+          gain.gain.setValueAtTime(velocityGain, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, Math.max(startTime + 0.01, endTime + 0.02));
+          source.connect(gain).connect(context.destination);
+          source.start(startTime);
+          playbackSourcesRef.current.push(source);
+        }
+        if (next >= queue.length) {
+          window.clearInterval(schedulerRef.current);
+          schedulerRef.current = 0;
+        }
+      };
+      scheduleAhead();
+      schedulerRef.current = window.setInterval(scheduleAhead, SCHEDULER_INTERVAL_MS);
 
       const totalGridTicks = measures * beatsPerMeasure * ticksPerBeat;
       const secondsPerGridTick = secondsPerQuarter / ticksPerBeat;
       startCursorAnimation(context, startAt, totalGridTicks, secondsPerGridTick);
 
-      const lastEnd = Math.max(
-        ...notes.map(
-          (note) => startAt + (note.startTick + note.duration) * secondsPerTick
-        )
-      );
+      // Latest possible end, whatever feel is chosen while playing.
+      const lastEnd =
+        Math.max(...notes.map((note) => startAt + (note.startTick + note.duration) * secondsPerTick)) +
+        GROOVE_MAX_MS / 1000;
       setExportStatus({ key: "status.playing" });
       const timer = window.setTimeout(() => {
         stopCursorAnimation();

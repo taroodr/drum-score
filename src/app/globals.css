@@ -3431,3 +3431,128 @@ a.feed-name:hover {
 .lp-try-open a {
   font-weight: 600;
 }
+
+/* Playback feel (GrooveControl) */
+.toolbar .groove-control {
+  position: relative;
+}
+
+.groove-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.toolbar .groove-adjust {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #3a4250;
+  background: #2a313a;
+  color: #e9edf3;
+  font-size: 12px;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.toolbar .groove-adjust.active,
+.toolbar .groove-adjust:hover {
+  border-color: var(--accent);
+}
+
+.groove-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 60;
+  width: min(360px, calc(100vw - 32px));
+  padding: 14px;
+  border: 1px solid #3a4049;
+  border-radius: 14px;
+  background: #1f2329;
+  color: #e9edf3;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  display: grid;
+  gap: 10px;
+}
+
+.groove-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #b6bec9;
+}
+
+.groove-slider {
+  display: grid;
+  grid-template-columns: 84px 1fr 56px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.groove-slider input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.groove-slider-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #c9d1db;
+}
+
+.groove-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid #30353c;
+}
+
+.groove-panel-actions button {
+  margin-top: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #3a4250;
+  background: #2a313a;
+  color: #e9edf3;
+  font-size: 12px;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.groove-panel-actions button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+[data-theme="light"] .toolbar .groove-adjust,
+[data-theme="light"] .groove-panel-actions button {
+  background: #fff;
+  color: var(--ink);
+  border-color: var(--paper-edge);
+}
+
+[data-theme="light"] .groove-panel-actions button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+[data-theme="light"] .groove-panel {
+  border-color: var(--paper-edge);
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16);
+}
+
+[data-theme="light"] .groove-hint,
+[data-theme="light"] .groove-slider-value {
+  color: var(--muted);
+}
+
+[data-theme="light"] .groove-panel-actions {
+  border-top-color: var(--paper-edge);
+}
