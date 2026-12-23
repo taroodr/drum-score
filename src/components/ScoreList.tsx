@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { track } from "@/lib/analytics";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { localePath } from "@/lib/locales";
@@ -118,6 +119,7 @@ export default function ScoreList({ isOpen, onClose, onSelect }: Props) {
         authorDisplayName: user.displayName || user.email || null,
         authorAvatarUrl: user.photoURL || null,
       });
+      if (success) track(nextIsPublic ? "publish_score" : "unpublish_score");
       if (success && isMountedRef.current) {
         setScores((prev) =>
           prev.map((item) =>

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import DrumGrid from "@/components/DrumGridClient";
 import JsonLd from "@/components/JsonLd";
+import TrackedLink from "@/components/TrackedLink";
 import { faqContent } from "@/lib/content";
 import { fullLanding, heroImage, shortLanding } from "@/lib/homeIntroContent";
 import { translate, type Locale } from "@/lib/i18n";
@@ -39,9 +40,9 @@ export default function HomeLanding({ lang }: { lang: string }) {
         </h1>
         <p className="lp-lead">{lead}</p>
         <div className="lp-cta-row">
-          <a className="lp-btn lp-btn-primary" href="#try">
+          <TrackedLink className="lp-btn lp-btn-primary" href="#try" event="open_editor_from_lp">
             {ctaPrimary}
-          </a>
+          </TrackedLink>
           <Link className="lp-btn lp-btn-ghost" href={communityHref}>
             {ctaSecondary}
           </Link>

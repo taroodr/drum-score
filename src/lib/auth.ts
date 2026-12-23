@@ -6,6 +6,7 @@ import {
   type User,
 } from "firebase/auth";
 import { getFirebaseAuth, isFirebaseConfigured } from "./firebase";
+import { track } from "@/lib/analytics";
 
 const googleProvider = new GoogleAuthProvider();
 
@@ -17,6 +18,7 @@ export const signInWithGoogle = async (): Promise<User | null> => {
   }
   try {
     const result = await signInWithPopup(auth, googleProvider);
+    track("login", { method: "google" });
     return result.user;
   } catch (error) {
     console.error("Google sign-in error:", error);

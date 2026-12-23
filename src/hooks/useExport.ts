@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef } from "react";
+import { track } from "@/lib/analytics";
 import { jsPDF } from "jspdf";
 import { buildMidiFromMusicXml } from "@/lib/midi";
 
@@ -68,6 +69,7 @@ export function useExport({
       link.href = dataUrl;
       link.click();
       setExportStatus({ key: "status.export.png.done" });
+      track("export_png");
     } catch (error) {
       console.error(error);
       setExportStatus({ key: "status.export.png.fail" });
@@ -96,6 +98,7 @@ export function useExport({
         pdf.addImage(img, "PNG", x, y, width, height);
         pdf.save(`drum-score-${Date.now()}.pdf`);
         setExportStatus({ key: "status.export.pdf.done" });
+        track("export_pdf");
       };
       img.src = dataUrl;
     } catch (error) {
@@ -116,6 +119,7 @@ export function useExport({
       link.click();
       URL.revokeObjectURL(url);
       setExportStatus({ key: "status.export.midi.done" });
+      track("export_midi", { bpm });
     } catch (error) {
       console.error(error);
       setExportStatus({ key: "status.export.midi.fail" });

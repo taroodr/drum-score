@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState, useEffect } from "react";
+import { track } from "@/lib/analytics";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { saveScore, type CloudScore, type SavedGrid as CloudSavedGrid } from "@/lib/firestore";
@@ -118,6 +119,7 @@ export function useScoreSave({
   const handleSave = useCallback(() => {
     const payload = buildSavePayload();
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    track("save_local");
     setLastSavedAt({
       key: "status.saved",
       detail: new Date().toLocaleString(locale),
@@ -132,6 +134,7 @@ export function useScoreSave({
       const payload = buildSavePayload();
       const id = await saveScore(user.uid, title, payload as CloudSavedGrid, currentScoreId || undefined);
       if (id) {
+        track("save_cloud", { measures: payload.measures, new_score: !currentScoreId });
         setCurrentScoreId(id);
         setScoreTitle(title);
         setLastSavedAt({
