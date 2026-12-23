@@ -3346,3 +3346,25 @@ a.feed-name:hover {
 .blog-card h2 a:hover {
   text-decoration: underline;
 }
+
+/* Editor-only page (/editor) */
+.editor-page .page {
+  padding-top: 16px;
+}
+
+.editor-page-title {
+  max-width: 1200px;
+  margin: 24px auto 0;
+  padding: 0 24px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.lp-try-open {
+  margin-top: 12px;
+}
+
+.lp-try-open a {
+  font-weight: 600;
+}

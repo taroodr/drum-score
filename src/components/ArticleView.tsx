@@ -155,7 +155,7 @@ export default async function ArticleView({ article, lang }: { article: Article;
       <section className="article-cta">
         <h2>{text.tryTitle}</h2>
         <p>{text.tryBody}</p>
-        <Link className="lp-btn lp-btn-primary" href={`${localePath(lang)}#try`}>
+        <Link className="lp-btn lp-btn-primary" href={localePath(lang, "/editor")}>
           {text.tryCta}
         </Link>
       </section>

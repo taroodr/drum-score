@@ -40,7 +40,7 @@ export default function HomeLanding({ lang }: { lang: string }) {
         </h1>
         <p className="lp-lead">{lead}</p>
         <div className="lp-cta-row">
-          <TrackedLink className="lp-btn lp-btn-primary" href="#try" event="open_editor_from_lp">
+          <TrackedLink className="lp-btn lp-btn-primary" href={localePath(lang, "/editor")} event="open_editor_from_lp">
             {ctaPrimary}
           </TrackedLink>
           <Link className="lp-btn lp-btn-ghost" href={communityHref}>
@@ -155,6 +155,11 @@ export default function HomeLanding({ lang }: { lang: string }) {
           {copy ? copy.editorTitle : ctaPrimary}
         </h2>
         {copy && <p className="lp-section-lead">{copy.editorLead}</p>}
+        <p className="lp-try-open">
+          <TrackedLink href={localePath(lang, "/editor")} event="open_editor_fullscreen">
+            {lang === "ja" ? "エディタを全画面で開く →" : "Open the full-screen editor →"}
+          </TrackedLink>
+        </p>
       </section>
       <DrumGrid showHeader={false} />
     </div>

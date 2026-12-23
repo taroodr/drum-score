@@ -94,7 +94,7 @@ export default function CopyScoreToEditorButton({ lang, musicXml }: Props) {
       };
 
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      router.push(`${localePath(lang)}#editor`);
+      router.push(localePath(lang, "/editor"));
     } catch (error) {
       console.error("Failed to copy score to editor", error);
     }

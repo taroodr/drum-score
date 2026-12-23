@@ -8,6 +8,7 @@ const RESERVED_SEGMENTS = new Set(
     "blog",
     "community",
     "contact",
+    "editor",
     "faq",
     "my",
     "privacy",

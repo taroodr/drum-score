@@ -20,6 +20,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 1,
     });
+    entries.push({
+      url: `${base}${localePath(lang, "/editor")}`,
+      changeFrequency: "monthly",
+      priority: 0.9,
+    });
   });
 
   // Content pages only exist as real translations in en/ja; other locales are noindex.
