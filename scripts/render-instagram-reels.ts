@@ -31,6 +31,9 @@ import { reels, type Reel, type ReelFeel, type ReelSegment } from "./instagram-r
 const feelOffsets = (feel: ReelFeel | undefined): GrooveOffsets =>
   !feel ? GROOVE_PRESETS.straight : typeof feel === "string" ? GROOVE_PRESETS[feel] : feel;
 
+/** Reels that set a feel anywhere show each part's offset next to the grid. */
+const usesFeel = (reel: Reel) => Boolean(reel.feel || reel.segments?.some((s) => s.feel));
+
 const W = 1080;
 const H = 1920;
 const FPS = 30;
@@ -122,6 +125,8 @@ const SCORE_MAX_H = 540;
 const GRID_TOP = 1330;
 const GRID_BOTTOM = 1580;
 const GRID_LEFT = 170;
+const GRID_LEFT_WITH_FEEL = 272; // room for "HH  +25ms ▶"
+const FEEL_LABEL_X = 56;
 const GRID_RIGHT = 930; // keep clear of the Reels like/comment buttons
 
 /** Notation panel for a segment, with the notes of one onset highlighted. */
@@ -152,28 +157,62 @@ function scorePanel(rendered: RenderedMeasure[], active?: { measure: number; ids
 }
 
 /** Editor-style grid of the playing measure; `cell` is the playhead column. */
-function gridPanel(spec: MeasureSpec, rows: number[], cell: number, sounding: Set<string>) {
+/**
+ * Editor-style grid of the playing measure; `cell` is the playhead column.
+ * With `feel`, each part's notes are drawn where they are actually played
+ * (right = behind the beat, true to scale at this tempo) under a dashed
+ * outline of the on-grid position, and the row is labelled with the offset.
+ */
+function gridPanel(
+  spec: MeasureSpec,
+  rows: number[],
+  cell: number,
+  sounding: Set<string>,
+  feel?: { offsets: GrooveOffsets; secPerQ: number }
+) {
   const cells = measureCells(spec);
   const hits = measureHits(spec);
   const rowH = Math.min(64, (GRID_BOTTOM - GRID_TOP) / rows.length);
-  const span = GRID_RIGHT - GRID_LEFT;
+  const left = feel ? GRID_LEFT_WITH_FEEL : GRID_LEFT;
+  const span = GRID_RIGHT - left;
   let out = "";
+  if (feel) out += text(["各パートのずれ（▶ 後ろ / ◀ 前）"], FEEL_LABEL_X, GRID_TOP - 34, 28, { color: SUB, weight: 700 });
   rows.forEach((row, r) => {
     const y = GRID_TOP + r * rowH;
-    out += text([voiceOfRow.get(row)!.shortLabel], GRID_LEFT - 22, y + rowH * 0.66, rowH * 0.42, { color: SUB, weight: 700, anchor: "end" });
+    const instrument = voiceOfRow.get(row)!;
+    const ms = feel ? Math.round(grooveOffsetSeconds(feel.offsets, grooveGroupOfInstrument(instrument.id)) * 1000) : 0;
+    // Real offset in px at this tempo (1 quarter note = span / 4).
+    const shiftPx = feel ? ((ms / 1000 / feel.secPerQ) / BEATS) * span : 0;
+    if (feel) {
+      const size = Math.min(24, rowH * 0.38);
+      out += text([instrument.shortLabel], FEEL_LABEL_X, y + rowH * 0.64, size, { color: SUB, weight: 700 });
+      const label = ms === 0 ? "±0ms" : ms > 0 ? `+${ms}ms ▶` : `◀ ${ms}ms`;
+      out += text([label], left - 14, y + rowH * 0.64, size, { color: ms === 0 ? SUB : RED, weight: 800, anchor: "end" });
+    } else {
+      out += text([instrument.shortLabel], left - 22, y + rowH * 0.66, rowH * 0.42, { color: SUB, weight: 700, anchor: "end" });
+    }
+    // Background cells first, then notes on top (shifted notes may overlap the next cell).
+    const notes: string[] = [];
     cells.forEach((c, i) => {
-      const x = GRID_LEFT + (c.q / BEATS) * span;
+      const x = left + (c.q / BEATS) * span;
       const cw = (c.w / BEATS) * span;
       const hit = hits.find((h) => h.row === row && Math.abs(h.q - c.q) < 1e-6);
       const key = `${row}:${i}`;
-      let fill = i === cell ? "#3a424d" : CELL;
-      if (hit) fill = sounding.has(key) ? "#ffffff" : hit.type === "ghost" ? "#8c4a4a" : RED;
-      out += `<rect x="${(x + 3).toFixed(1)}" y="${(y + 3).toFixed(1)}" width="${(cw - 6).toFixed(1)}" height="${(rowH - 6).toFixed(1)}" rx="6" fill="${fill}"/>`;
+      out += `<rect x="${(x + 3).toFixed(1)}" y="${(y + 3).toFixed(1)}" width="${(cw - 6).toFixed(1)}" height="${(rowH - 6).toFixed(1)}" rx="6" fill="${i === cell ? "#3a424d" : CELL}"/>`;
+      if (!hit) return;
+      const fill = sounding.has(key) ? "#ffffff" : hit.type === "ghost" ? "#8c4a4a" : RED;
+      // Where the note is actually played…
+      notes.push(`<rect x="${(x + 3 + shiftPx).toFixed(1)}" y="${(y + 3).toFixed(1)}" width="${(cw - 6).toFixed(1)}" height="${(rowH - 6).toFixed(1)}" rx="6" fill="${fill}"/>`);
+      if (shiftPx !== 0) {
+        // …over a dashed outline of where it sits on the grid.
+        notes.push(`<rect x="${(x + 3).toFixed(1)}" y="${(y + 3).toFixed(1)}" width="${(cw - 6).toFixed(1)}" height="${(rowH - 6).toFixed(1)}" rx="6" fill="none" stroke="${INK}" stroke-width="2.5" stroke-dasharray="6 5"/>`);
+      }
     });
+    out += notes.join("");
   });
   // Beat lines
   for (let b = 1; b < BEATS; b++) {
-    const x = GRID_LEFT + (b / BEATS) * span;
+    const x = left + (b / BEATS) * span;
     out += `<rect x="${x - 1.5}" y="${GRID_TOP - 8}" width="3" height="${rows.length * rowH + 16}" fill="#4a525e"/>`;
   }
   return out;
@@ -367,7 +406,7 @@ function practiceFrame(reel: Reel, slot: Slot, q: number, playing: boolean): Fra
         segmentBody(
           seg,
           scorePanel(rendered, st.onsetIdx >= 0 ? { measure: slot.measure, ids: st.ids } : undefined),
-          gridPanel(spec, rowsOf(seg.score), st.cellIdx, st.sounding),
+          gridPanel(spec, rowsOf(seg.score), st.cellIdx, st.sounding, usesFeel(reel) ? { offsets: feelOffsets(seg.feel ?? reel.feel), secPerQ: slot.secPerQ } : undefined),
           slot.group,
           segments.length
         )
@@ -423,7 +462,7 @@ ${hl}
           frameSvg(
             header,
             scorePanel(rendered, st.onsetIdx >= 0 ? { measure: slot.measure, ids: st.ids } : undefined) +
-              gridPanel(shown[slot.measure], rowsOf(groove), st.cellIdx, st.sounding)
+              gridPanel(shown[slot.measure], rowsOf(groove), st.cellIdx, st.sounding, usesFeel(reel) ? { offsets: feelOffsets(reel.feel), secPerQ: slot.secPerQ } : undefined)
           ),
       };
     }
@@ -436,7 +475,7 @@ ${hl}
           frameSvg(
             header,
             scorePanel(rendered, st.onsetIdx >= 0 ? { measure: slot.measure, ids: st.ids } : undefined) +
-              gridPanel(spec, rowsOf(groove), st.cellIdx, st.sounding)
+              gridPanel(spec, rowsOf(groove), st.cellIdx, st.sounding, usesFeel(reel) ? { offsets: feelOffsets(reel.feel), secPerQ: slot.secPerQ } : undefined)
           ),
       };
     }
