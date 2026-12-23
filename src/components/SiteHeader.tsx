@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useTheme } from "@/components/ThemeProvider";
 import Link from "next/link";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { localePath } from "@/lib/locales";
 
 // AuthButton transitively imports the Firebase JS SDK (lib/auth, lib/firestore).
@@ -35,6 +36,7 @@ export default function SiteHeader() {
           <Link href={localePath(locale, "/faq")}>FAQ</Link>
         </nav>
         <div className="header-actions">
+          <LanguageSwitcher variant="header" />
           <button
             className="theme-toggle"
             onClick={toggleTheme}

@@ -70,3 +70,17 @@ export function pageSeo(
     robots: { index: false, follow: true },
   };
 }
+
+/** Top-level sections that exist under every locale (see app/(en) and app/[lang]). */
+const LOCALIZED_SECTIONS = new Set(["blog", "community", "contact", "editor", "faq", "my", "privacy"]);
+
+/**
+ * The same page in another locale: /ja/faq → /faq (en) or /de/faq.
+ * Pages without a localized version (profiles, dev tools) go to that locale's home.
+ */
+export function switchLocalePath(pathname: string, target: string): string {
+  const segments = pathname.split("/").filter(Boolean);
+  if (segments.length && (supportedLocales as readonly string[]).includes(segments[0])) segments.shift();
+  if (segments.length === 0 || !LOCALIZED_SECTIONS.has(segments[0])) return localePath(target);
+  return localePath(target, `/${segments.join("/")}`);
+}
