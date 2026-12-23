@@ -3181,7 +3181,9 @@ a.feed-name:hover {
 .score-preview svg {
   display: block;
   width: 100%;
+  max-width: calc(var(--preview-measures, 2) * 300px + 60px);
   height: auto;
+  margin: 0 auto;
 }
 
 @keyframes score-preview-shimmer {
@@ -3249,4 +3251,90 @@ a.feed-name:hover {
   opacity: 0.6;
   cursor: wait;
   transform: none;
+}
+
+/* ===== Blog ===== */
+.article-page {
+  max-width: 760px;
+}
+
+.article-crumb {
+  margin: 0;
+  font-size: 13px;
+}
+
+.article-crumb a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.article-page .legal-section p,
+.article-page .legal-section li {
+  line-height: 1.85;
+}
+
+.article-tip {
+  margin: 12px 0;
+  padding: 12px 16px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  font-size: 14px;
+}
+
+.article-score {
+  margin: 16px 0;
+}
+
+.article-score figcaption {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.article-faq h3 {
+  margin: 16px 0 4px;
+  font-size: 16px;
+}
+
+.article-faq p {
+  margin: 0;
+}
+
+.article-cta {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin: 24px 0 8px;
+  padding: 24px;
+  border-radius: 16px;
+  border: 1px solid var(--paper-edge);
+  background: var(--paper);
+}
+
+.legal-page .article-cta h2 {
+  margin: 0;
+}
+
+.article-cta p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.blog-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.blog-card h2 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.blog-card h2 a:hover {
+  text-decoration: underline;
 }

@@ -1,0 +1,167 @@
+import Link from "next/link";
+import JsonLd from "@/components/JsonLd";
+import ScorePreview from "@/components/ScorePreview";
+import { blogArticles, type Article, type ArticleBlock } from "@/lib/articles";
+import { buildPreview } from "@/lib/communityFeed";
+import { localePath } from "@/lib/locales";
+import { getOfficialScoreLinks } from "@/lib/officialScores";
+import type { SavedScoreData } from "@/lib/scoreData";
+import { articleSchema, breadcrumbList, faqPage } from "@/lib/structuredData";
+import { measuresScoreData } from "@/lib/workouts";
+
+const labels = {
+  en: {
+    blog: "Blog",
+    updated: "Updated",
+    faq: "FAQ",
+    drills: "Practice these in the editor",
+    drillsLead: "Official sample scores you can play back and copy into the editor:",
+    tryTitle: "Try it in the free editor",
+    tryBody: "Write the examples from this article, play them back, and export to PDF or MIDI.",
+    tryCta: "Open the editor",
+    more: "More articles",
+  },
+  ja: {
+    blog: "ブログ",
+    updated: "更新日",
+    faq: "よくある質問",
+    drills: "エディタで練習する",
+    drillsLead: "再生したりエディタにコピーしたりできる、公式サンプル譜面です。",
+    tryTitle: "無料のエディタで試す",
+    tryBody: "この記事の譜例を自分で書いて再生し、PDF や MIDI に書き出せます。",
+    tryCta: "エディタを開く",
+    more: "ほかの記事",
+  },
+};
+
+function Block({ block, article }: { block: ArticleBlock; article: Article }) {
+  switch (block.type) {
+    case "p":
+      return <p>{block.text}</p>;
+    case "ul":
+      return (
+        <ul>
+          {block.items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      );
+    case "ol":
+      return (
+        <ol>
+          {block.items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ol>
+      );
+    case "tip":
+      return <p className="article-tip">{block.text}</p>;
+    case "score": {
+      const preview = buildPreview(
+        measuresScoreData(article.examples[block.example]) as SavedScoreData,
+        4
+      );
+      return (
+        <figure className="article-score">
+          <div className="feed-score">
+            <ScorePreview id={`${article.slug}-${block.example}`} preview={preview} label={block.caption} />
+          </div>
+          <figcaption>{block.caption}</figcaption>
+        </figure>
+      );
+    }
+  }
+}
+
+export default async function ArticleView({ article, lang }: { article: Article; lang: "en" | "ja" }) {
+  const copy = article[lang];
+  const text = labels[lang];
+  const path = localePath(lang, `/blog/${article.slug}`);
+  const drills = await getOfficialScoreLinks(article.relatedDrills);
+  const others = blogArticles.filter((item) => item.slug !== article.slug).slice(0, 3);
+
+  return (
+    <main className="legal-page content-page article-page">
+      <JsonLd
+        data={[
+          articleSchema({
+            path,
+            headline: copy.title,
+            description: copy.description,
+            datePublished: article.publishedAt,
+            dateModified: article.updatedAt,
+            locale: lang,
+          }),
+          breadcrumbList([
+            { name: "Drum Score Lab", path: localePath(lang) },
+            { name: text.blog, path: localePath(lang, "/blog") },
+            { name: copy.title, path },
+          ]),
+          ...(copy.faq.length > 0 ? [faqPage(copy.faq, lang)] : []),
+        ]}
+      />
+      <p className="article-crumb">
+        <Link href={localePath(lang, "/blog")}>{text.blog}</Link>
+      </p>
+      <h1>{copy.title}</h1>
+      <p className="legal-updated">
+        {text.updated}: <time dateTime={article.updatedAt}>{article.updatedAt}</time>
+      </p>
+      <p className="legal-intro">{copy.intro}</p>
+
+      {copy.sections.map((section) => (
+        <section key={section.heading} className="legal-section">
+          <h2>{section.heading}</h2>
+          {section.blocks.map((block, index) => (
+            <Block key={index} block={block} article={article} />
+          ))}
+        </section>
+      ))}
+
+      {drills.length > 0 && (
+        <section className="legal-section">
+          <h2>{text.drills}</h2>
+          <p>{text.drillsLead}</p>
+          <ul>
+            {drills.map((drill) => (
+              <li key={drill.id}>
+                <Link href={localePath(lang, `/community/scores/${drill.id}`)}>{drill.title}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {copy.faq.length > 0 && (
+        <section className="legal-section">
+          <h2>{text.faq}</h2>
+          {copy.faq.map((item) => (
+            <div key={item.question} className="article-faq">
+              <h3>{item.question}</h3>
+              <p>{item.answer}</p>
+            </div>
+          ))}
+        </section>
+      )}
+
+      <section className="article-cta">
+        <h2>{text.tryTitle}</h2>
+        <p>{text.tryBody}</p>
+        <Link className="lp-btn lp-btn-primary" href={`${localePath(lang)}#try`}>
+          {text.tryCta}
+        </Link>
+      </section>
+
+      <section className="legal-section">
+        <h2>{text.more}</h2>
+        <ul>
+          {others.map((item) => (
+            <li key={item.slug}>
+              <Link href={localePath(lang, `/blog/${item.slug}`)}>{item[lang].title}</Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+  );
+}

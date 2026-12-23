@@ -41,11 +41,12 @@ export type CommunityFeedItem = {
   preview: FeedPreview;
 };
 
-export function toFeedItem(score: PublicScore): CommunityFeedItem {
-  const data = upgradeSavedGrid(score.data as SavedScoreData);
+/** First measures of a saved score, in the compact preview format. */
+export function buildPreview(raw: SavedScoreData, maxMeasures = PREVIEW_MEASURES): FeedPreview {
+  const data = upgradeSavedGrid(raw);
   const beats = data.beatsPerMeasure || 4;
   const totalMeasures = Math.max(1, data.measures || 1);
-  const measures = Math.min(PREVIEW_MEASURES, totalMeasures);
+  const measures = Math.min(maxMeasures, totalMeasures);
   const endTick = measures * beats * TICKS_PER_BEAT;
   const notes: FeedPreview["notes"] = [];
   (Array.isArray(data.notes) ? data.notes : []).forEach((note) => {
@@ -55,6 +56,18 @@ export function toFeedItem(score: PublicScore): CommunityFeedItem {
     const code = typeCodes[(note.type as keyof typeof typeCodes) ?? "normal"] ?? "n";
     notes.push([note.row, note.tick, note.duration || TICKS_PER_BEAT / 4, code]);
   });
+  return {
+    measures,
+    beatsPerMeasure: beats,
+    divisions: divisionsPerBeat(data).slice(0, measures * beats),
+    notes,
+  };
+}
+
+export function toFeedItem(score: PublicScore): CommunityFeedItem {
+  const data = upgradeSavedGrid(score.data as SavedScoreData);
+  const beats = data.beatsPerMeasure || 4;
+  const totalMeasures = Math.max(1, data.measures || 1);
   const showAuthor =
     score.authorNameVisible &&
     !!(score.authorDisplayNameSnapshot || score.authorUsernameSnapshot);
@@ -72,11 +85,6 @@ export function toFeedItem(score: PublicScore): CommunityFeedItem {
     updatedAt: score.updatedAt.toISOString(),
     totalMeasures,
     beatsPerMeasure: beats,
-    preview: {
-      measures,
-      beatsPerMeasure: beats,
-      divisions: divisionsPerBeat(data).slice(0, measures * beats),
-      notes,
-    },
+    preview: buildPreview(score.data as SavedScoreData),
   };
 }

@@ -31,6 +31,17 @@ const rowPitchMap: Pitch[] = [
   { step: "D", octave: 4 }, // below line 1
 ];
 
+// Cymbals get their own staff position so they can be told apart
+// (standard drum-set notation: crash on a ledger line above the staff,
+// ride on the top line, hi-hat in the space above it).
+const instrumentPitchOverride: Record<string, Pitch> = {
+  crash: { step: "A", octave: 5 },
+  ride: { step: "F", octave: 5 },
+};
+
+const pitchFor = (instrument: { id: string; staffRow: number }): Pitch =>
+  instrumentPitchOverride[instrument.id] ?? rowPitchMap[instrument.staffRow] ?? rowPitchMap[4];
+
 const midiUnpitched: Record<string, number> = {
   crash: 49,
   ride: 51,
@@ -306,7 +317,7 @@ const buildBeatXml = ({
 
     // Grace notes for flams come first.
     flamInstruments.forEach((instrument, flamIndex) => {
-      const pitch = rowPitchMap[instrument.staffRow] ?? rowPitchMap[4];
+      const pitch = pitchFor(instrument);
       const noteHead = instrument.noteHead === "x" ? "<notehead>x</notehead>" : "";
       xml.push(`
         <note>
@@ -327,7 +338,7 @@ const buildBeatXml = ({
 
     [...flamInstruments, ...nonFlamInstruments].forEach((instrument, chordIndex) => {
       const noteData = noteAt(instrument.gridRow);
-      const pitch = rowPitchMap[instrument.staffRow] ?? rowPitchMap[4];
+      const pitch = pitchFor(instrument);
       const isGhost = noteData?.type === "ghost";
       let noteHead = "";
       if (instrument.noteHead === "x") {
@@ -346,6 +357,10 @@ const buildBeatXml = ({
       const notationParts = chordIndex === 0 ? [...tupletParts] : [];
       if (noteData?.type === "accent") {
         notationParts.push("<articulations><accent/></articulations>");
+      }
+      // Open hi-hat: the usual small "o" above the note.
+      if (instrument.id === "open-hihat") {
+        notationParts.push("<technical><open-string/></technical>");
       }
       const notationTag = notationParts.length
         ? `<notations>${notationParts.join("")}</notations>`

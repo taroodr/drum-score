@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { tutorialArticles } from "@/lib/content";
+import { blogArticles } from "@/lib/articles";
 import { supportedLocales, contentLocales, localePath } from "@/lib/locales";
 import { listPublicScoresForSitemap } from "@/lib/firestorePublicServer";
 import { listPublicProfilesForSitemap } from "@/lib/publicProfilesServer";
@@ -39,7 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       });
     });
 
-    tutorialArticles.forEach((article) => {
+    blogArticles.forEach((article) => {
       entries.push({
         url: `${base}${localePath(lang, `/blog/${article.slug}`)}`,
         lastModified: new Date(article.updatedAt),

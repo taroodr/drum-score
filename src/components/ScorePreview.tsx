@@ -109,6 +109,8 @@ export default function ScorePreview({ id, preview, label }: Props) {
     <div
       ref={ref}
       className={`score-preview ${svg ? "ready" : ""}`}
+      // Keep short examples at a natural size instead of stretching them.
+      style={{ ["--preview-measures" as string]: preview.measures }}
       role="img"
       aria-label={label}
       dangerouslySetInnerHTML={svg ? { __html: svg } : undefined}

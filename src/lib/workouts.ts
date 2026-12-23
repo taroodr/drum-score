@@ -10,10 +10,10 @@ import { SCORE_DATA_VERSION, TICKS_PER_BEAT, type Division } from "@/lib/scoreDa
 
 const BEATS = 4;
 
-type Voice = "hihat" | "open-hihat" | "snare" | "kick" | "crash" | "ride" | "tom1" | "tom2" | "tom3" | "hh-pedal";
-type NoteKind = "normal" | "ghost" | "accent" | "flam";
+export type Voice = "hihat" | "open-hihat" | "snare" | "kick" | "crash" | "ride" | "tom1" | "tom2" | "tom3" | "hh-pedal";
+export type NoteKind = "normal" | "ghost" | "accent" | "flam";
 
-type MeasureSpec = {
+export type MeasureSpec = {
   /** Cells per beat for each of the four beats. */
   divisions: [Division, Division, Division, Division];
   /** Cell indexes (counted across the whole measure, beat by beat) per voice. */
@@ -35,20 +35,20 @@ const rowOf = (voice: Voice) => {
   return instrument.gridRow;
 };
 
-const range = (from: number, to: number, step = 1) =>
+export const range = (from: number, to: number, step = 1) =>
   Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
 
 /** Four beats on the same division. */
-const all = (division: Division): MeasureSpec["divisions"] => [division, division, division, division];
+export const all = (division: Division): MeasureSpec["divisions"] => [division, division, division, division];
 
 // Common building blocks on a 16th-note grid (16 cells per measure).
-const HH8 = range(0, 14, 2);
-const HH16 = range(0, 15);
-const BACKBEAT = [4, 12];
+export const HH8 = range(0, 14, 2);
+export const HH16 = range(0, 15);
+export const BACKBEAT = [4, 12];
 
 // Building blocks on a triplet grid (12 cells per measure).
-const SHUFFLE_HH = [0, 2, 3, 5, 6, 8, 9, 11];
-const TRIPLET_BACKBEAT = [3, 9];
+export const SHUFFLE_HH = [0, 2, 3, 5, 6, 8, 9, 11];
+export const TRIPLET_BACKBEAT = [3, 9];
 
 const kick16 = (cellsA: number[], cellsB: number[]): [MeasureSpec, MeasureSpec] => [
   { divisions: all(4), voices: { hihat: HH8, snare: BACKBEAT, kick: cellsA } },
@@ -174,7 +174,7 @@ export const workouts: Workout[] = [
   },
 ];
 
-function accentHats(cells: number[]): Record<string, NoteKind> {
+export function accentHats(cells: number[]): Record<string, NoteKind> {
   return Object.fromEntries(cells.map((cell) => [`hihat:${cell}`, "accent" as const]));
 }
 
@@ -198,11 +198,11 @@ const cellStep = (divisions: MeasureSpec["divisions"], cell: number) => {
   return TICKS_PER_BEAT / 4;
 };
 
-/** Saved-score data (format version 9) for a drill. */
-export function workoutScoreData(workout: Workout) {
+/** Saved-score data (format version 9) for any list of 4/4 measures. */
+export function measuresScoreData(measures: readonly MeasureSpec[]) {
   const notes: { row: number; tick: number; duration: number; type: NoteKind }[] = [];
   const subdivisionsPerBeat: number[] = [];
-  workout.measures.forEach((measure, measureIndex) => {
+  measures.forEach((measure, measureIndex) => {
     subdivisionsPerBeat.push(...measure.divisions);
     const offset = measureIndex * BEATS * TICKS_PER_BEAT;
     (Object.entries(measure.voices) as [Voice, number[]][]).forEach(([voice, cells]) => {
@@ -218,10 +218,15 @@ export function workoutScoreData(workout: Workout) {
   });
   return {
     version: SCORE_DATA_VERSION as 9,
-    measures: workout.measures.length,
+    measures: measures.length,
     beatsPerMeasure: BEATS,
     subdivisions: 4,
     subdivisionsPerBeat,
     notes,
   };
+}
+
+/** Saved-score data (format version 9) for a drill. */
+export function workoutScoreData(workout: Workout) {
+  return measuresScoreData(workout.measures);
 }
