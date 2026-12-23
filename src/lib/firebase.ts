@@ -1,6 +1,5 @@
 import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
-import { getFirestore, type Firestore } from "firebase/firestore";
 
 function getFirebaseConfig() {
   return {
@@ -21,9 +20,8 @@ export function isFirebaseConfigured(): boolean {
 
 let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
-let db: Firestore | null = null;
 
-function getApp(): FirebaseApp | null {
+export function getApp(): FirebaseApp | null {
   if (typeof window === "undefined") return null;
   if (!isFirebaseConfigured()) return null;
   if (!app) {
@@ -40,12 +38,3 @@ export function getFirebaseAuth(): Auth | null {
   auth = getAuth(firebaseApp);
   return auth;
 }
-
-export function getFirebaseDb(): Firestore | null {
-  if (db) return db;
-  const firebaseApp = getApp();
-  if (!firebaseApp) return null;
-  db = getFirestore(firebaseApp);
-  return db;
-}
-

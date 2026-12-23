@@ -18,7 +18,7 @@ import {
   type QueryDocumentSnapshot,
   type DocumentData,
 } from "firebase/firestore";
-import { getFirebaseDb } from "./firebase";
+import { getFirebaseDb } from "./firebaseDb";
 import { isPublicUsername, normalizeUsername } from "./username";
 
 export type SavedGrid = {

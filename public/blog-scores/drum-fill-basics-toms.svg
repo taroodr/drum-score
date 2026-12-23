@@ -1,0 +1,303 @@
+<svg viewBox="0 0 368 78" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" overflow="visible" id="x43wisc">
+   <desc>Engraved by Verovio 6.0.1-ffbc336</desc>
+   <defs>
+      <g id="E069-x43wisc">
+         <path transform="scale(1,-1)" d="M200 250h125v-500h-125v500zM0 250h125v-500h-125v500z" />
+      </g>
+      <g id="E084-x43wisc">
+         <path transform="scale(1,-1)" d="M20 -78c84 97 114 180 134 329h170c-13 -32 -82 -132 -99 -151l-84 -97c-33 -36 -59 -63 -80 -81h162v102l127 123v-225h57v-39h-57v-34c0 -43 19 -65 57 -65v-34h-244v36c48 0 60 26 60 70v27h-203v39z" />
+      </g>
+      <g id="E0A9-x43wisc">
+         <path transform="scale(1,-1)" d="M0 -110c0 4 1 8 5 11l119 99l-119 100c-3 3 -5 8 -5 12c0 6 5 13 12 13c3 0 6 -1 8 -2l124 -105l126 105c2 1 5 2 7 2c6 0 13 -6 13 -14c0 -4 -2 -9 -5 -11l-119 -100l119 -99c3 -3 5 -7 5 -12c0 -6 -5 -14 -13 -14c-2 0 -5 1 -7 3l-126 105l-124 -105c-2 -2 -4 -3 -7 -3 c-8 0 -13 7 -13 15z" />
+      </g>
+      <g id="E0A4-x43wisc">
+         <path transform="scale(1,-1)" d="M0 -39c0 68 73 172 200 172c66 0 114 -37 114 -95c0 -84 -106 -171 -218 -171c-64 0 -96 30 -96 94z" />
+      </g>
+   </defs>
+   <style type="text/css">#x43wisc g.ending, #x43wisc g.fing, #x43wisc g.reh, #x43wisc g.tempo {font-weight:bold;}#x43wisc g.dir, #x43wisc g.dynam, #x43wisc g.mNum {font-style:italic;}#x43wisc g.label {font-weight:normal;}#x43wisc ellipse, #x43wisc path, #x43wisc polygon, #x43wisc polyline, #x43wisc rect {stroke:currentColor}</style>
+   <svg class="definition-scale" color="black" font-family="Times, serif" viewBox="0 0 9200 1930">
+      <g class="page-margin" transform="translate(0, 0)">
+         <g id="h1f8qbdw" class="mdiv pageMilestone" />
+         <g id="i1v9ayyj" class="score pageMilestone" />
+         <g id="o5oed9i" class="system">
+            <g id="k17cjo7d" class="section systemMilestone" />
+            <g id="i1uykq5i" class="section systemMilestone" />
+            <g id="yqk1me8" class="measure">
+               <g id="h1pqna2c" class="staff">
+                  <path d="M0 675 L5407 675" stroke-width="13" />
+                  <path d="M0 855 L5407 855" stroke-width="13" />
+                  <path d="M0 1035 L5407 1035" stroke-width="13" />
+                  <path d="M0 1215 L5407 1215" stroke-width="13" />
+                  <path d="M0 1395 L5407 1395" stroke-width="13" />
+                  <g id="r1eaiirp" class="clef">
+                     <use xlink:href="#E069-x43wisc" transform="translate(90, 1035) scale(0.72, 0.72)" />
+                  </g>
+                  <g id="s1fli8tz" class="keySig" />
+                  <g id="t1ork8hn" class="meterSig">
+                     <use xlink:href="#E084-x43wisc" transform="translate(490, 855) scale(0.72, 0.72)" />
+                     <use xlink:href="#E084-x43wisc" transform="translate(490, 1215) scale(0.72, 0.72)" />
+                  </g>
+                  <g id="i3dk5i4" class="layer">
+                     <g id="j6fo4pd" class="beam">
+                        <polygon points="1260,135 1710,135 1710,225 1260,225" />
+                        <g id="l1igg4zy" class="chord">
+                           <g id="z1k4s5s8" class="stem">
+                              <path d="M1269 1277 L1269 153" stroke-width="18" />
+                           </g>
+                           <g id="kp9id7u" class="note">
+                              <g class="notehead">
+                                 <use xlink:href="#E0A9-x43wisc" transform="translate(1070, 585) scale(0.72, 0.72)" />
+                              </g>
+                           </g>
+                           <g id="m1yiyu46" class="note">
+                              <g class="notehead">
+                                 <use xlink:href="#E0A4-x43wisc" transform="translate(1052, 1305) scale(0.72, 0.72)" />
+                              </g>
+                           </g>
+                        </g>
+                        <g id="nz5ouoo" class="note">
+                           <g class="notehead">
+                              <use xlink:href="#E0A9-x43wisc" transform="translate(1502, 585) scale(0.72, 0.72)" />
+                           </g>
+                           <g id="a1p65n6f" class="stem">
+                              <path d="M1701 506 L1701 153" stroke-width="18" />
+                           </g>
+                        </g>
+                     </g>
+                     <g id="o1crvgy8" class="beam">
+                        <polygon points="2160,135 2610,135 2610,225 2160,225" />
+                        <g id="q1s00t3z" class="chord">
+                           <g id="bdro9em" class="stem">
+                              <path d="M2169 917 L2169 153" stroke-width="18" />
+                           </g>
+                           <g id="p1p0jq1q" class="note">
+                              <g class="notehead">
+                                 <use xlink:href="#E0A9-x43wisc" transform="translate(1970, 585) scale(0.72, 0.72)" />
+                              </g>
+                           </g>
+                           <g id="r146ax0m" class="note">
+                              <g class="notehead">
+                                 <use xlink:href="#E0A4-x43wisc" transform="translate(1952, 945) scale(0.72, 0.72)" />
+                              </g>
+                           </g>
+                        </g>
+                        <g id="s1lbmzea" class="note">
+                           <g class="notehead">
+                              <use xlink:href="#E0A9-x43wisc" transform="translate(2402, 585) scale(0.72, 0.72)" />
+                           </g>
+                           <g id="c13d5qby" class="stem">
+                              <path d="M2601 506 L2601 153" stroke-width="18" />
+                           </g>
+                        </g>
+                     </g>
+                     <g id="tr4tc3l" class="beam">
+                        <polygon points="3060,90 4026,90 4026,180 3060,180" />
+                        <polygon points="3060,225 3385,225 3385,315 3060,315" />
+                        <polygon points="3385,225 3701,225 3701,315 3385,315" />
+                        <polygon points="3701,225 4026,225 4026,315 3701,315" />
+                        <g id="u1kvbp55" class="note">
+                           <g class="notehead">
+                              <use xlink:href="#E0A4-x43wisc" transform="translate(2852, 945) scale(0.72, 0.72)" />
+                           </g>
+                           <g id="dmtrgd" class="stem">
+                              <path d="M3069 917 L3069 108" stroke-width="18" />
+                           </g>
+                        </g>
+                        <g id="v8t4b5w" class="note">
+                           <g class="notehead">
+                              <use xlink:href="#E0A4-x43wisc" transform="translate(3168, 945) scale(0.72, 0.72)" />
+                           </g>
+                           <g id="eadnnd6" class="stem">
+                              <path d="M3385 917 L3385 108" stroke-width="18" />
+                           </g>
+                        </g>
+                        <g id="w117djgi" class="note">
+                           <g class="notehead">
+                              <use xlink:href="#E0A4-x43wisc" transform="translate(3484, 765) scale(0.72, 0.72)" />
+                           </g>
+                           <g id="f1antyjj" class="stem">
+                              <path d="M3701 737 L3701 108" stroke-width="18" />
+                           </g>
+                        </g>
+                        <g id="x17hg49m" class="note">
+                           <g class="notehead">
+                              <use xlink:href="#E0A4-x43wisc" transform="translate(3800, 765) scale(0.72, 0.72)" />
+                           </g>
+                           <g id="gaihs6r" class="stem">
+                              <path d="M4017 737 L4017 108" stroke-width="18" />
+                           </g>
+                        </g>
+                     </g>
+                     <g id="y1urgyvf" class="beam">
+                        <polygon points="4324,225 5290,225 5290,315 4324,315" />
+                        <polygon points="4324,360 4649,360 4649,450 4324,450" />
+                        <polygon points="4649,360 4965,360 4965,450 4649,450" />
+                        <polygon points="4965,360 5290,360 5290,450 4965,450" />
+                        <g id="zccfteo" class="note">
+                           <g class="notehead">
+                              <use xlink:href="#E0A4-x43wisc" transform="translate(4116, 855) scale(0.72, 0.72)" />
+                           </g>
+                           <g id="hqnx8xm" class="stem">
+                              <path d="M4333 827 L4333 243" stroke-width="18" />
+                           </g>
+                        </g>
+                        <g id="agju8m7" class="note">
+                           <g class="notehead">
+                              <use xlink:href="#E0A4-x43wisc" transform="translate(4432, 855) scale(0.72, 0.72)" />
+                           </g>
+                           <g id="i6aec3q" class="stem">
+                              <path d="M4649 827 L4649 243" stroke-width="18" />
+                           </g>
+                        </g>
+                        <g id="byy37q7" class="note">
+                           <g class="notehead">
+                              <use xlink:href="#E0A4-x43wisc" transform="translate(4748, 1125) scale(0.72, 0.72)" />
+                           </g>
+                           <g id="j1js1ixp" class="stem">
+                              <path d="M4965 1097 L4965 243" stroke-width="18" />
+                           </g>
+                        </g>
+                        <g id="c15hogtb" class="note">
+                           <g class="notehead">
+                              <use xlink:href="#E0A4-x43wisc" transform="translate(5064, 1125) scale(0.72, 0.72)" />
+                           </g>
+                           <g id="k1ymmmhd" class="stem">
+                              <path d="M5281 1097 L5281 243" stroke-width="18" />
+                           </g>
+                        </g>
+                     </g>
+                  </g>
+               </g>
+               <g id="g14f2eme" class="barLine">
+                  <path d="M5394 675 L5394 1395" stroke-width="27" />
+               </g>
+            </g>
+            <g id="dc2r6cy" class="measure">
+               <g id="maa2ypu" class="staff">
+                  <path d="M5407 675 L9200 675" stroke-width="13" />
+                  <path d="M5407 855 L9200 855" stroke-width="13" />
+                  <path d="M5407 1035 L9200 1035" stroke-width="13" />
+                  <path d="M5407 1215 L9200 1215" stroke-width="13" />
+                  <path d="M5407 1395 L9200 1395" stroke-width="13" />
+                  <g class="ledgerLines above">
+                     <path d="M5557 495 L5861 495" stroke-width="22" />
+                  </g>
+                  <g id="n1nvzoxf" class="layer">
+                     <g id="o11t1ewq" class="beam">
+                        <polygon points="5795,0 6245,45 6245,135 5795,90" />
+                        <g id="q10wz7mv" class="chord">
+                           <g id="l1b64ilc" class="stem">
+                              <path d="M5804 1277 L5804 18" stroke-width="18" />
+                           </g>
+                           <g id="pncwmi" class="note">
+                              <g class="notehead">
+                                 <use xlink:href="#E0A9-x43wisc" transform="translate(5605, 495) scale(0.72, 0.72)" />
+                              </g>
+                           </g>
+                           <g id="rb9in26" class="note">
+                              <g class="notehead">
+                                 <use xlink:href="#E0A4-x43wisc" transform="translate(5587, 1305) scale(0.72, 0.72)" />
+                              </g>
+                           </g>
+                        </g>
+                        <g id="s1si7jov" class="note">
+                           <g class="notehead">
+                              <use xlink:href="#E0A9-x43wisc" transform="translate(6037, 585) scale(0.72, 0.72)" />
+                           </g>
+                           <g id="m1iizkuc" class="stem">
+                              <path d="M6236 506 L6236 63" stroke-width="18" />
+                           </g>
+                        </g>
+                     </g>
+                     <g id="tt8q212" class="beam">
+                        <polygon points="6695,135 7145,135 7145,225 6695,225" />
+                        <g id="v2aq28l" class="chord">
+                           <g id="n1jreitv" class="stem">
+                              <path d="M6704 917 L6704 153" stroke-width="18" />
+                           </g>
+                           <g id="u8mpt3i" class="note">
+                              <g class="notehead">
+                                 <use xlink:href="#E0A9-x43wisc" transform="translate(6505, 585) scale(0.72, 0.72)" />
+                              </g>
+                           </g>
+                           <g id="wy57dt1" class="note">
+                              <g class="notehead">
+                                 <use xlink:href="#E0A4-x43wisc" transform="translate(6487, 945) scale(0.72, 0.72)" />
+                              </g>
+                           </g>
+                        </g>
+                        <g id="x1mqhbs6" class="note">
+                           <g class="notehead">
+                              <use xlink:href="#E0A9-x43wisc" transform="translate(6937, 585) scale(0.72, 0.72)" />
+                           </g>
+                           <g id="o13w8p6f" class="stem">
+                              <path d="M7136 506 L7136 153" stroke-width="18" />
+                           </g>
+                        </g>
+                     </g>
+                     <g id="y1njqc8" class="beam">
+                        <polygon points="7595,135 8045,135 8045,225 7595,225" />
+                        <g id="adqlw2n" class="chord">
+                           <g id="p1td0nul" class="stem">
+                              <path d="M7604 1277 L7604 153" stroke-width="18" />
+                           </g>
+                           <g id="z1wd5k8z" class="note">
+                              <g class="notehead">
+                                 <use xlink:href="#E0A9-x43wisc" transform="translate(7405, 585) scale(0.72, 0.72)" />
+                              </g>
+                           </g>
+                           <g id="bocq2xm" class="note">
+                              <g class="notehead">
+                                 <use xlink:href="#E0A4-x43wisc" transform="translate(7387, 1305) scale(0.72, 0.72)" />
+                              </g>
+                           </g>
+                        </g>
+                        <g id="c1o6fmvn" class="note">
+                           <g class="notehead">
+                              <use xlink:href="#E0A9-x43wisc" transform="translate(7837, 585) scale(0.72, 0.72)" />
+                           </g>
+                           <g id="qzgv7s7" class="stem">
+                              <path d="M8036 506 L8036 153" stroke-width="18" />
+                           </g>
+                        </g>
+                     </g>
+                     <g id="d1lg7bm3" class="beam">
+                        <polygon points="8495,135 8945,135 8945,225 8495,225" />
+                        <g id="f7lkl9y" class="chord">
+                           <g id="r1pwicg9" class="stem">
+                              <path d="M8504 917 L8504 153" stroke-width="18" />
+                           </g>
+                           <g id="e1obwi8m" class="note">
+                              <g class="notehead">
+                                 <use xlink:href="#E0A9-x43wisc" transform="translate(8305, 585) scale(0.72, 0.72)" />
+                              </g>
+                           </g>
+                           <g id="g16ol66g" class="note">
+                              <g class="notehead">
+                                 <use xlink:href="#E0A4-x43wisc" transform="translate(8287, 945) scale(0.72, 0.72)" />
+                              </g>
+                           </g>
+                        </g>
+                        <g id="hhaxsnp" class="note">
+                           <g class="notehead">
+                              <use xlink:href="#E0A9-x43wisc" transform="translate(8737, 585) scale(0.72, 0.72)" />
+                           </g>
+                           <g id="sa04dnd" class="stem">
+                              <path d="M8936 506 L8936 153" stroke-width="18" />
+                           </g>
+                        </g>
+                     </g>
+                  </g>
+               </g>
+               <g id="l1s8a3yc" class="barLine">
+                  <path d="M9187 675 L9187 1395" stroke-width="27" />
+               </g>
+            </g>
+            <g id="rq63akt" class="systemMilestoneEnd i1uykq5i" />
+            <g id="s13e8s0m" class="systemMilestoneEnd k17cjo7d" />
+         </g>
+         <g id="tukjv7p" class="pageMilestoneEnd i1v9ayyj" />
+         <g id="u15l5n7h" class="pageMilestoneEnd h1f8qbdw" />
+      </g>
+   </svg>
+</svg>

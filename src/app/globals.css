@@ -11,8 +11,8 @@
   --beatline: rgba(233, 237, 243, 0.2);
   --subline: rgba(233, 237, 243, 0.08);
   --shadow: 0 14px 32px rgba(0, 0, 0, 0.4);
-  --font-sans: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, monospace;
+  --font-sans: var(--font-space-grotesk), "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, monospace;
   --body-bg: linear-gradient(180deg, #141920 0%, #0f1318 100%);
 }
 
@@ -3284,6 +3284,14 @@ a.feed-name:hover {
 
 .article-score {
   margin: 16px 0;
+}
+
+.article-score-img {
+  display: block;
+  width: 100%;
+  max-width: calc(var(--preview-measures, 2) * 300px + 60px);
+  height: auto;
+  margin: 0 auto;
 }
 
 .article-score figcaption {

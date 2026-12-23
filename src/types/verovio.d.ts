@@ -15,6 +15,7 @@ declare module 'verovio/esm' {
       breaks?: string;
       justifyVertically?: boolean;
       adjustPageWidth?: boolean;
+      svgViewBox?: boolean;
       pageMarginTop?: number;
       pageMarginBottom?: number;
       pageMarginLeft?: number;

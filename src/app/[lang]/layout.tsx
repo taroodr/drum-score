@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { fontVariables } from "@/lib/fonts";
 import Script from "next/script";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { AuthProvider } from "@/components/AuthProvider";
@@ -172,7 +173,7 @@ export default async function LangLayout({
       : "en"
   ) as SupportedLocale;
   return (
-    <html lang={lang} suppressHydrationWarning>
+    <html lang={lang} className={fontVariables} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <meta
@@ -182,16 +183,6 @@ export default async function LangLayout({
         <meta
           name="google-site-verification"
           content="wgg4ZJDsT72_ZuL73pESVOUTf_ZMqs35qigFKydLpus"
-        />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin=""
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap"
-          rel="stylesheet"
         />
       </head>
       <body>
@@ -211,7 +202,7 @@ export default async function LangLayout({
         <Script
           id="adsbygoogle-init"
           async
-          strategy="afterInteractive"
+          strategy="lazyOnload"
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1785368984015044"
           crossOrigin="anonymous"
         />

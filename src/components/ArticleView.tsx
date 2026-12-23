@@ -1,13 +1,10 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
-import ScorePreview from "@/components/ScorePreview";
 import { blogArticles, type Article, type ArticleBlock } from "@/lib/articles";
-import { buildPreview } from "@/lib/communityFeed";
+import scoreManifest from "@/lib/articleScoreManifest.json";
 import { localePath } from "@/lib/locales";
 import { getOfficialScoreLinks } from "@/lib/officialScores";
-import type { SavedScoreData } from "@/lib/scoreData";
 import { articleSchema, breadcrumbList, faqPage } from "@/lib/structuredData";
-import { measuresScoreData } from "@/lib/workouts";
 
 const labels = {
   en: {
@@ -57,14 +54,25 @@ function Block({ block, article }: { block: ArticleBlock; article: Article }) {
     case "tip":
       return <p className="article-tip">{block.text}</p>;
     case "score": {
-      const preview = buildPreview(
-        measuresScoreData(article.examples[block.example]) as SavedScoreData,
-        4
-      );
+      // Pre-rendered by scripts/render-article-scores.ts (npm run blog:scores).
+      const key = `${article.slug}-${block.example}`;
+      const size = (scoreManifest as Record<string, { width: number; height: number; measures: number }>)[key];
       return (
         <figure className="article-score">
           <div className="feed-score">
-            <ScorePreview id={`${article.slug}-${block.example}`} preview={preview} label={block.caption} />
+            {size ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                className="article-score-img"
+                src={`/blog-scores/${key}.svg`}
+                width={size.width}
+                height={size.height}
+                alt={block.caption}
+                loading="lazy"
+                decoding="async"
+                style={{ ["--preview-measures" as string]: size.measures }}
+              />
+            ) : null}
           </div>
           <figcaption>{block.caption}</figcaption>
         </figure>

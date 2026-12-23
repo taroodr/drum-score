@@ -7,7 +7,9 @@ import { useAuth } from "@/components/AuthProvider";
 import { signInWithGoogle, signOut, isFirebaseConfigured } from "@/lib/auth";
 import { useLanguage } from "@/components/LanguageProvider";
 import { localePath } from "@/lib/locales";
-import { getMyPublicProfile, saveMyPublicProfile } from "@/lib/firestore";
+// The Firestore SDK is only needed once someone is signed in, so it is loaded
+// on demand instead of on every page.
+const loadFirestore = () => import("@/lib/firestore");
 import { isPublicUsername, normalizeUsername, suggestUsername } from "@/lib/username";
 import { SITE_URL } from "@/lib/site";
 
@@ -59,10 +61,14 @@ export default function AuthButton() {
       return;
     }
     let cancelled = false;
-    getMyPublicProfile(user.uid, {
-      displayName: user.displayName || user.email || "",
-      avatarUrl: user.photoURL,
-    }).then((profile) => {
+    loadFirestore()
+      .then(({ getMyPublicProfile }) =>
+        getMyPublicProfile(user.uid, {
+          displayName: user.displayName || user.email || "",
+          avatarUrl: user.photoURL,
+        })
+      )
+      .then((profile) => {
       if (cancelled) return;
       const existingUsername = profile?.username || null;
       setUsername(existingUsername);
@@ -93,6 +99,7 @@ export default function AuthButton() {
 
     setSavingOnboarding(true);
     setOnboardingMessage("");
+    const { saveMyPublicProfile } = await loadFirestore();
     const result = await saveMyPublicProfile(user.uid, {
       username: normalized,
       displayName: (user.displayName || "").trim() || normalized,
