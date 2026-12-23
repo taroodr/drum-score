@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isOfficialOwner, officialBadgeLabel } from "@/lib/official";
 import Link from "next/link";
 import { pageSeo } from "@/lib/locales";
 import { listPublicScoresServer } from "@/lib/firestorePublicServer";
@@ -55,6 +56,9 @@ export default async function CommunityScoresPage({ searchParams }: PageProps) {
               <h2>
                 <Link href={`/community/scores/${score.id}`}>{score.title}</Link>
               </h2>
+              {isOfficialOwner(score.ownerUid) && (
+                <p className="official-badge">{officialBadgeLabel("en")}</p>
+              )}
               {score.authorNameVisible &&
                 (score.authorDisplayNameSnapshot || score.authorUsernameSnapshot) && (
                   <div className="community-author">

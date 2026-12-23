@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isOfficialOwner, officialBadgeLabel } from "@/lib/official";
 import JsonLd from "@/components/JsonLd";
 import { scoreSchema, breadcrumbList } from "@/lib/structuredData";
 import { notFound } from "next/navigation";
@@ -94,6 +95,9 @@ export default async function CommunityScoreDetailPage({ params }: PageProps) {
       <p className="legal-updated">
         {isJa ? "更新日" : "Updated"}: {score.updatedAt.toLocaleDateString()}
       </p>
+      {isOfficialOwner(score.ownerUid) && (
+        <p className="official-badge">{officialBadgeLabel(isJa ? "ja" : "en")}</p>
+      )}
       {score.authorNameVisible && score.authorDisplayNameSnapshot && (
         <p>{isJa ? "投稿者" : "By"}: {score.authorDisplayNameSnapshot}</p>
       )}
