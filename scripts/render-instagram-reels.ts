@@ -4,7 +4,9 @@
 //   npm run instagram:reels            # all reels
 //   REEL=r01 npm run instagram:reels   # only reels whose slug starts with r01
 //
-// Needs ffmpeg on PATH and the macOS "Hiragino Sans" font. Notation is drawn
+// Needs ffmpeg (on PATH, or FFMPEG_PATH) and a Japanese font: "Hiragino Sans"
+// on macOS or "Noto Sans CJK JP" on Linux (GitHub Actions:
+// .github/workflows/instagram-media.yml). Notation is drawn
 // with the blog's Verovio setup; the notes light up as they sound (Verovio's
 // timemap gives each note's onset). Audio is mixed from the same drum samples
 // the editor plays (@teropa/drumkit).
@@ -48,7 +50,9 @@ const RED = "#d85a5a";
 const INK = "#e9edf3";
 const SUB = "#aeb7c4";
 const PAPER = "#fbfbf8";
-const FONT = "Hiragino Sans, sans-serif";
+// Hiragino on macOS, Noto Sans CJK JP on Linux / CI (apt: fonts-noto-cjk).
+const FONT = "Hiragino Sans, Noto Sans CJK JP, Noto Sans JP, sans-serif";
+const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
 
 const root = process.cwd();
 const outDir = path.join(root, "instagram", "reels");
@@ -262,7 +266,7 @@ function sample(name: string) {
   let s = sampleCache.get(name);
   if (!s) {
     const file = path.join(root, "node_modules", "@teropa", "drumkit", "dist", "assets", `${name}.mp3`);
-    const raw = execFileSync("ffmpeg", ["-v", "quiet", "-i", file, "-f", "f32le", "-ac", "1", "-ar", String(RATE), "-"], { maxBuffer: 1 << 28 });
+    const raw = execFileSync(FFMPEG, ["-v", "quiet", "-i", file, "-f", "f32le", "-ac", "1", "-ar", String(RATE), "-"], { maxBuffer: 1 << 28 });
     s = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4);
     sampleCache.set(name, s);
   }
@@ -535,7 +539,7 @@ async function renderReel(reel: Reel) {
   writeFileSync(wavPath, mix(events, total));
 
   const mp4Path = path.join(outDir, `${reel.slug}.mp4`);
-  const ffmpeg = spawn("ffmpeg", [
+  const ffmpeg = spawn(FFMPEG, [
     "-y", "-v", "error",
     "-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${W}x${H}`, "-r", String(FPS), "-i", "-",
     "-i", wavPath,

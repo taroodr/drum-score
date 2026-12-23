@@ -13,9 +13,23 @@
 
 ## 必要なもの
 
-- **macOS**：文字に「Hiragino Sans」を使います
-- **ffmpeg**（リールのみ）：`brew install ffmpeg`
+- **日本語フォント**：macOS では「Hiragino Sans」、Linux では「Noto Sans CJK JP」（`apt install fonts-noto-cjk`）を使います
+- **ffmpeg**（リールのみ）：`brew install ffmpeg` / `apt install ffmpeg`。PATH にないときは `FFMPEG_PATH` で場所を指定します
 - `npm install` 済みであること（sharp・verovio・@teropa/drumkit を使います）
+
+## スマホから作る（GitHub Actions）
+
+`.github/workflows/instagram-media.yml` が、画像と動画を GitHub 上で作ります。Mac は不要です。
+
+- **自動：** 投稿やリールの定義（`scripts/instagram-*.ts`）を変えて push すると、どのブランチでも自動で全部作り直します
+- **手動：** GitHub アプリや Web の Actions →「Instagram media」→「Run workflow」で実行します
+  - `target`：`all` / `reels` / `posts`
+  - `reel`：`r07` のように指定すると、そのリールだけを作ります（空欄なら全部）
+- **受け取り：** 実行結果のページ下部の「Artifacts」から `instagram-media-<番号>` を zip でダウンロードできます（14日間保存）。iPhone では「ファイル」アプリで開くと展開できます
+
+スマホの Claude Code に「r08 として BPM チャレンジのリールを追加して push して」のように頼むと、定義の追加から動画の書き出しまでがこの流れで進みます。
+
+※ Linux では Noto Sans CJK JP で描くので、Mac で作ったもの（ヒラギノ）とは文字の形が少し違います。
 
 ## リール動画の作り方
 

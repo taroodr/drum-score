@@ -1,0 +1,78 @@
+# Renders the Instagram carousels and reels (see instagram/README.md) and
+# uploads them as a downloadable artifact, so they can be made from a phone:
+#   - automatically on a push that changes the post/reel definitions, or
+#   - by hand: Actions → "Instagram media" → Run workflow (GitHub app works too).
+# It only reads the repository; nothing is deployed or committed.
+
+name: Instagram media
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "What to render"
+        type: choice
+        options: [all, reels, posts]
+        default: all
+      reel:
+        description: "Only reels whose slug starts with this (e.g. r07). Empty = all reels."
+        type: string
+        required: false
+  push:
+    paths:
+      - "scripts/instagram-*.ts"
+      - "scripts/render-instagram-*.ts"
+      - "src/lib/groove.ts"
+      - ".github/workflows/instagram-media.yml"
+
+concurrency:
+  group: instagram-media-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install ffmpeg and Japanese fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
+          fc-list | grep -c "Noto Sans CJK JP" || (echo "Noto Sans CJK JP not found" && exit 1)
+
+      - name: Install
+        run: npm ci
+
+      - name: Render carousels
+        if: github.event_name == 'push' || inputs.target != 'reels'
+        run: npm run instagram:posts
+
+      - name: Render reels
+        if: github.event_name == 'push' || inputs.target != 'posts'
+        env:
+          REEL: ${{ inputs.reel }}
+        run: npm run instagram:reels
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: instagram-media-${{ github.run_number }}
+          path: |
+            instagram/posts/
+            instagram/reels/
+            instagram/icon.png
+            instagram/captions.md
+            instagram/reels.md
+          if-no-files-found: error
+          retention-days: 14

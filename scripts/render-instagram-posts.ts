@@ -5,7 +5,8 @@
 //   npm run instagram:posts
 //
 // Notation is drawn with the same Verovio setup as the blog examples. Text uses
-// the macOS "Hiragino Sans" font, so run it on a Mac.
+// "Hiragino Sans" on macOS or "Noto Sans CJK JP" on Linux (GitHub Actions:
+// .github/workflows/instagram-media.yml).
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -26,7 +27,8 @@ const RED = "#d85a5a";
 const INK = "#e9edf3";
 const SUB = "#aeb7c4";
 const PAPER = "#fbfbf8";
-const FONT = "Hiragino Sans, sans-serif";
+// Hiragino on macOS, Noto Sans CJK JP on Linux / CI (apt: fonts-noto-cjk).
+const FONT = "Hiragino Sans, Noto Sans CJK JP, Noto Sans JP, sans-serif";
 
 const root = process.cwd();
 const outDir = path.join(root, "instagram");
