@@ -14,6 +14,7 @@ import {
 } from "@/lib/locales";
 import "../globals.css";
 import { SITE_URL } from "@/lib/site";
+import { gtagInitScript } from "@/lib/gtagInit";
 import JsonLd from "@/components/JsonLd";
 import { siteGraph } from "@/lib/structuredData";
 
@@ -192,12 +193,7 @@ export default async function LangLayout({
           src="https://www.googletagmanager.com/gtag/js?id=G-ZH793J5EM6"
         />
         <Script id="gtag-init" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-ZH793J5EM6');
-          `}
+          {gtagInitScript}
         </Script>
         <Script
           id="adsbygoogle-init"
