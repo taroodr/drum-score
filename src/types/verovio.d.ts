@@ -14,6 +14,11 @@ declare module 'verovio/esm' {
       header?: string;
       breaks?: string;
       justifyVertically?: boolean;
+      adjustPageWidth?: boolean;
+      pageMarginTop?: number;
+      pageMarginBottom?: number;
+      pageMarginLeft?: number;
+      pageMarginRight?: number;
     }): void;
     loadData(data: string): boolean;
     renderToSVG(page: number): string;
