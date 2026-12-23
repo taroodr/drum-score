@@ -3,7 +3,6 @@ import { routeLocales, pageSeo } from "@/lib/locales";
 import { listPublicScoresServer } from "@/lib/firestorePublicServer";
 import { FEED_PAGE_SIZE, toFeedItem } from "@/lib/communityFeed";
 import CommunityFeed from "@/components/CommunityFeed";
-import AdBanner from "@/components/AdBanner";
 
 type PageProps = {
   params: Promise<{ lang: string }>;
@@ -38,7 +37,6 @@ export default async function CommunityScoresPage({ params }: PageProps) {
           ? "全ユーザーが公開した譜面の一覧です。"
           : "Publicly shared scores from all users."}
       </p>
-      <AdBanner slot="2847591630" format="horizontal" />
       <CommunityFeed
         lang={isJa ? "ja" : "en"}
         initialItems={items.map(toFeedItem)}

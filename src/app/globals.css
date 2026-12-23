@@ -2158,6 +2158,39 @@ a.score-action {
   border-color: var(--paper-edge);
 }
 
+.profile-btn:hover:not(:disabled) {
+  background: #3a4250;
+}
+
+[data-theme="light"] .profile-btn:hover:not(:disabled) {
+  background: #f3f1ec;
+}
+
+/* Main action, same as the editor's export button. */
+.profile-btn.profile-btn-primary,
+[data-theme="light"] .profile-btn.profile-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.profile-btn.profile-btn-primary:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+
+.profile-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.profile-dialog-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
 .profile-identity {
   margin-top: 16px;
 }

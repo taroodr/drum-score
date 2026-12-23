@@ -14,7 +14,6 @@ import {
   upgradeSavedGrid,
   type SavedScoreData,
 } from "@/lib/scoreData";
-import AdBanner from "@/components/AdBanner";
 import { scoreDescriptionText, scoreFacts } from "@/lib/scoreSummary";
 
 type PageProps = {
@@ -122,7 +121,6 @@ export default async function CommunityScoreDetailPage({ params }: PageProps) {
           )}
         </ul>
       </section>
-      <AdBanner slot="5913847260" format="auto" />
     </main>
   );
 }

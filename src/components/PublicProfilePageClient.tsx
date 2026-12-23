@@ -285,13 +285,18 @@ export default function PublicProfilePageClient({ initialProfile }: Props) {
                 />
               </label>
               {message && <p className="helper">{message}</p>}
-              <div className="button-row" style={{ marginTop: 12 }}>
-                <button type="button" onClick={onSave} disabled={!canSave || saving}>
+              <div className="profile-dialog-actions">
+                <button
+                  type="button"
+                  className="profile-btn profile-btn-primary"
+                  onClick={onSave}
+                  disabled={!canSave || saving}
+                >
                   {saving ? "Saving..." : "Save"}
                 </button>
                 <button
                   type="button"
-                  className="ghost"
+                  className="profile-btn"
                   onClick={() => setDialogOpen(false)}
                   disabled={saving}
                 >
