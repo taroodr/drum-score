@@ -22,7 +22,7 @@ import { getFirebaseDb } from "./firebase";
 import { isPublicUsername, normalizeUsername } from "./username";
 
 export type SavedGrid = {
-  version: 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1;
+  version: 9 | 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1;
   measures: number;
   beatsPerMeasure: number;
   subdivisions: number;

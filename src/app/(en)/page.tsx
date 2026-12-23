@@ -1,11 +1,5 @@
-import DrumGrid from "@/components/DrumGridClient";
-import HomeIntro from "@/components/HomeIntro";
+import HomeLanding from "@/components/HomeLanding";
 
 export default function HomePage() {
-  return (
-    <>
-      <DrumGrid />
-      <HomeIntro lang="en" />
-    </>
-  );
+  return <HomeLanding lang="en" />;
 }

@@ -3,10 +3,14 @@
 import { useRouter } from "next/navigation";
 import { parseMidiNotesFromMusicXml } from "@/lib/midi";
 import { localePath } from "@/lib/locales";
+import {
+  SCORE_DATA_VERSION,
+  TICKS_PER_BEAT,
+  inferDivision,
+} from "@/lib/scoreData";
 
 const STORAGE_KEY = "drum-score:v1";
 const BEATS_PER_MEASURE = 4;
-const TICKS_PER_BEAT = 12;
 const MEASURE_LIMIT = 32;
 
 const midiToRow: Record<number, number> = {
@@ -65,13 +69,23 @@ export default function CopyScoreToEditorButton({ lang, musicXml }: Props) {
         MEASURE_LIMIT,
         Math.max(1, Math.ceil(maxEndTick / ticksPerMeasure))
       );
+      // Pick each beat's division from where its notes fall, so triplets
+      // and 32nds keep their own grid in the editor.
+      const offsetsByBeat = new Map<number, number[]>();
+      normalized.forEach((note) => {
+        const beat = Math.floor(note.tick / TICKS_PER_BEAT);
+        offsetsByBeat.set(beat, [
+          ...(offsetsByBeat.get(beat) ?? []),
+          note.tick - beat * TICKS_PER_BEAT,
+        ]);
+      });
       const subdivisionsPerBeat = Array.from(
         { length: measures * BEATS_PER_MEASURE },
-        () => 4
+        (_, beat) => inferDivision(offsetsByBeat.get(beat) ?? [])
       );
 
       const payload = {
-        version: 8 as const,
+        version: SCORE_DATA_VERSION,
         measures,
         beatsPerMeasure: BEATS_PER_MEASURE,
         subdivisions: 4,

@@ -7,6 +7,12 @@ import { getPublicScoreServer } from "@/lib/firestorePublicServer";
 import CopyScoreToEditorButton from "@/components/CopyScoreToEditorButton";
 import VerovioViewer from "@/components/VerovioViewerClient";
 import { buildMusicXml, type NoteType } from "@/lib/musicXml";
+import {
+  TICKS_PER_BEAT,
+  divisionsPerBeat,
+  upgradeSavedGrid,
+  type SavedScoreData,
+} from "@/lib/scoreData";
 import AdBanner from "@/components/AdBanner";
 import { scoreDescriptionText, scoreFacts } from "@/lib/scoreSummary";
 
@@ -37,8 +43,10 @@ export default async function CommunityScoreDetailPage({ params }: PageProps) {
   const scoreDescription = scoreDescriptionText(score, textLang);
   const facts = scoreFacts(score, textLang);
 
+  const data = upgradeSavedGrid(score.data as SavedScoreData);
   const notesMap = new Map<string, { duration: number; type: NoteType }>();
-  score.data.notes.forEach((note) => {
+  data.notes.forEach((note) => {
+    if (typeof note !== "object" || note === null) return;
     if (
       typeof note.row === "number" &&
       typeof note.tick === "number" &&
@@ -51,11 +59,11 @@ export default async function CommunityScoreDetailPage({ params }: PageProps) {
     }
   });
   const musicXml = buildMusicXml({
-    measures: score.data.measures,
-    beatsPerMeasure: score.data.beatsPerMeasure,
-    ticksPerBeat: 12,
+    measures: data.measures,
+    beatsPerMeasure: data.beatsPerMeasure,
+    ticksPerBeat: TICKS_PER_BEAT,
     notes: notesMap,
-    subdivisionsByBeat: score.data.subdivisionsPerBeat,
+    subdivisionsByBeat: divisionsPerBeat(data),
   });
 
   return (

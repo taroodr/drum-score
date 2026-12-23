@@ -45,53 +45,6 @@ const midiUnpitched: Record<string, number> = {
   kick: 36,
 };
 
-const durationToType = (duration: number) => {
-  if (duration >= 12) return "quarter";
-  if (duration === 9) return "eighth";
-  if (duration === 6) return "eighth";
-  if (duration === 4) return "eighth";
-  return "16th";
-};
-
-const durationToDot = (duration: number) => (duration === 9 ? "<dot/>" : "");
-
-const durationToTimeModification = (duration: number) => {
-  if (duration === 4) {
-    return "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>";
-  }
-  return "";
-};
-
-const splitGap = (duration: number) => {
-  const chunks: number[] = [];
-  let remaining = duration;
-  const options = [12, 9, 6, 4, 3];
-  options.forEach((value) => {
-    while (remaining >= value) {
-      chunks.push(value);
-      remaining -= value;
-    }
-  });
-  if (remaining > 0) {
-    chunks.push(3);
-  }
-  return chunks;
-};
-
-const splitGapByBeat = (duration: number, isTriplet: boolean) => {
-  if (!isTriplet) return splitGap(duration);
-  const chunks: number[] = [];
-  let remaining = duration;
-  while (remaining >= 4) {
-    chunks.push(4);
-    remaining -= 4;
-  }
-  if (remaining > 0) {
-    chunks.push(remaining);
-  }
-  return chunks;
-};
-
 const escapeXml = (value: string) =>
   value
     .replaceAll("&", "&amp;")
@@ -108,6 +61,317 @@ const parseKey = (key: string) => {
   const tick = Number(tickStr);
   if (Number.isNaN(row) || Number.isNaN(tick)) return null;
   return { row, tick };
+};
+
+type NoteValue = { type: string; dots: number };
+
+// Note values for one beat split into duple slots, measured in 32nds.
+const dupleValues: Record<number, NoteValue> = {
+  1: { type: "32nd", dots: 0 },
+  2: { type: "16th", dots: 0 },
+  3: { type: "16th", dots: 1 },
+  4: { type: "eighth", dots: 0 },
+  6: { type: "eighth", dots: 1 },
+  8: { type: "quarter", dots: 0 },
+};
+
+// Note values inside a tuplet beat, measured in slots of that beat.
+const tupletValues: Record<number, Record<number, NoteValue>> = {
+  3: {
+    1: { type: "eighth", dots: 0 },
+    2: { type: "quarter", dots: 0 },
+  },
+  6: {
+    1: { type: "16th", dots: 0 },
+    2: { type: "eighth", dots: 0 },
+    3: { type: "eighth", dots: 1 },
+    4: { type: "quarter", dots: 0 },
+  },
+};
+
+const tupletRatio: Record<number, { actual: number; normal: number }> = {
+  3: { actual: 3, normal: 2 },
+  6: { actual: 6, normal: 4 },
+};
+
+const isTupletDivision = (division: number) => division in tupletRatio;
+
+/** The written value of `slots` slots in a beat split into `division`. */
+const noteValueFor = (division: number, slots: number): NoteValue | null => {
+  if (slots === division) return { type: "quarter", dots: 0 };
+  if (isTupletDivision(division)) return tupletValues[division]?.[slots] ?? null;
+  const thirtySeconds = slots * (8 / division);
+  return dupleValues[thirtySeconds] ?? null;
+};
+
+/** Split `slots` into lengths that each have a written value, longest first. */
+const splitSlots = (division: number, slots: number) => {
+  const parts: number[] = [];
+  let remaining = slots;
+  while (remaining > 0) {
+    let length = remaining;
+    while (length > 1 && !noteValueFor(division, length)) length -= 1;
+    parts.push(length);
+    remaining -= length;
+  }
+  return parts;
+};
+
+const beamCount = (type: string) =>
+  type === "32nd" ? 3 : type === "16th" ? 2 : type === "eighth" ? 1 : 0;
+
+const supportedDivisions = [2, 3, 4, 6, 8];
+
+/**
+ * Pick the division used to write a beat. Uses the editor's division when the
+ * notes sit on its grid, then simplifies a sextuplet that only uses every
+ * other (or every third) slot into a triplet (or eighths).
+ */
+const resolveDivision = (
+  requested: number | undefined,
+  offsets: number[],
+  ticksPerBeat: number
+) => {
+  const fits = (division: number) =>
+    ticksPerBeat % division === 0 &&
+    offsets.every((offset) => offset % (ticksPerBeat / division) === 0);
+  let division =
+    requested && supportedDivisions.includes(requested) && fits(requested)
+      ? requested
+      : ([4, 3, 8, 6].find(fits) ?? 8);
+  if (division === 6 && fits(2)) division = 2;
+  else if (division === 6 && fits(3)) division = 3;
+  return division;
+};
+
+type BeatEvent = {
+  slot: number;
+  length: number;
+  ticks: number[] | null; // null for a rest
+};
+
+const buildBeatXml = ({
+  beatStartTick,
+  ticksPerBeat,
+  requestedDivision,
+  notes,
+}: {
+  beatStartTick: number;
+  ticksPerBeat: number;
+  requestedDivision: number | undefined;
+  notes: Map<string, NoteData>;
+}): string[] => {
+  const beatEndTick = beatStartTick + ticksPerBeat;
+  const onsetTicks = new Set<number>();
+  notes.forEach((_, key) => {
+    const parsedKey = parseKey(key);
+    if (parsedKey && parsedKey.tick >= beatStartTick && parsedKey.tick < beatEndTick) {
+      onsetTicks.add(parsedKey.tick);
+    }
+  });
+  const offsets = [...onsetTicks].map((tick) => tick - beatStartTick);
+  const division = resolveDivision(requestedDivision, offsets, ticksPerBeat);
+  const step = ticksPerBeat / division;
+
+  // Group onsets by slot; a tick off the grid is drawn at the nearest slot.
+  const ticksBySlot = new Map<number, number[]>();
+  [...onsetTicks].sort((a, b) => a - b).forEach((tick) => {
+    const slot = Math.min(
+      division - 1,
+      Math.round((tick - beatStartTick) / step)
+    );
+    ticksBySlot.set(slot, [...(ticksBySlot.get(slot) ?? []), tick]);
+  });
+  const slots = [...ticksBySlot.keys()].sort((a, b) => a - b);
+
+  // Events: each onset lasts until the next onset or the end of the beat.
+  const events: BeatEvent[] = [];
+  const pushRest = (from: number, to: number) => {
+    let cursor = from;
+    splitSlots(division, to - from).forEach((length) => {
+      events.push({ slot: cursor, length, ticks: null });
+      cursor += length;
+    });
+  };
+  if (slots.length === 0) {
+    pushRest(0, division);
+  } else {
+    if (slots[0] > 0) pushRest(0, slots[0]);
+    slots.forEach((slot, index) => {
+      const next = slots[index + 1] ?? division;
+      const [noteLength, ...restLengths] = splitSlots(division, next - slot);
+      events.push({ slot, length: noteLength, ticks: ticksBySlot.get(slot)! });
+      let cursor = slot + noteLength;
+      restLengths.forEach((length) => {
+        events.push({ slot: cursor, length, ticks: null });
+        cursor += length;
+      });
+    });
+  }
+
+  const inTuplet = isTupletDivision(division) && events.length > 1;
+  const ratio = tupletRatio[division];
+
+  // Beams join neighbouring notes in the beat; rests break them.
+  const values = events.map((event) => noteValueFor(division, event.length)!);
+  const beams = events.map(() => [] as string[]);
+  let runStart = -1;
+  const closeRun = (runEnd: number) => {
+    if (runStart < 0) return;
+    if (runEnd > runStart) {
+      for (let level = 1; level <= 3; level += 1) {
+        for (let i = runStart; i <= runEnd; i += 1) {
+          if (beamCount(values[i].type) < level) continue;
+          if (level === 1) {
+            beams[i].push(
+              i === runStart ? "begin" : i === runEnd ? "end" : "continue"
+            );
+            continue;
+          }
+          const prev = i > runStart && beamCount(values[i - 1].type) >= level;
+          const next = i < runEnd && beamCount(values[i + 1].type) >= level;
+          beams[i].push(
+            prev && next
+              ? "continue"
+              : next
+                ? "begin"
+                : prev
+                  ? "end"
+                  : i === runStart
+                    ? "forward hook"
+                    : "backward hook"
+          );
+        }
+      }
+    }
+    runStart = -1;
+  };
+  events.forEach((event, index) => {
+    const beamable = event.ticks !== null && beamCount(values[index].type) > 0;
+    if (beamable) {
+      if (runStart < 0) runStart = index;
+    } else {
+      closeRun(index - 1);
+    }
+  });
+  closeRun(events.length - 1);
+
+  const xml: string[] = [];
+  events.forEach((event, index) => {
+    const value = values[index];
+    const duration = event.length * step;
+    const dots = "<dot/>".repeat(value.dots);
+    const timeModification = inTuplet
+      ? `<time-modification><actual-notes>${ratio.actual}</actual-notes><normal-notes>${ratio.normal}</normal-notes></time-modification>`
+      : "";
+    const tupletParts: string[] = [];
+    if (inTuplet && index === 0) {
+      tupletParts.push(`<tuplet type="start" bracket="yes" number="1"/>`);
+    }
+    if (inTuplet && index === events.length - 1) {
+      tupletParts.push(`<tuplet type="stop" bracket="yes" number="1"/>`);
+    }
+
+    if (event.ticks === null) {
+      const notations = tupletParts.length
+        ? `<notations>${tupletParts.join("")}</notations>`
+        : "";
+      xml.push(`
+        <note>
+          <rest />
+          <duration>${duration}</duration>
+          <voice>1</voice>
+          <type>${value.type}</type>
+          ${dots}
+          ${timeModification}
+          ${notations}
+        </note>`);
+      return;
+    }
+
+    const eventTicks = event.ticks;
+    const noteAt = (row: number) =>
+      eventTicks
+        .map((tick) => notes.get(makeKey(row, tick)))
+        .find((note) => note !== undefined);
+    const activeInstruments = drumKit.filter(
+      (instrument) => noteAt(instrument.gridRow) !== undefined
+    );
+    const flamInstruments = activeInstruments.filter(
+      (instrument) => noteAt(instrument.gridRow)?.type === "flam"
+    );
+    const nonFlamInstruments = activeInstruments.filter(
+      (instrument) => noteAt(instrument.gridRow)?.type !== "flam"
+    );
+
+    // Grace notes for flams come first.
+    flamInstruments.forEach((instrument, flamIndex) => {
+      const pitch = rowPitchMap[instrument.staffRow] ?? rowPitchMap[4];
+      const noteHead = instrument.noteHead === "x" ? "<notehead>x</notehead>" : "";
+      xml.push(`
+        <note>
+          ${flamIndex > 0 ? "<chord/>" : ""}
+          <grace slash="yes"/>
+          <unpitched>
+            <display-step>${pitch.step}</display-step>
+            <display-octave>${pitch.octave}</display-octave>
+          </unpitched>
+          <instrument id="P1-${instrument.id}" />
+          <voice>1</voice>
+          <type>eighth</type>
+          <stem>up</stem>
+          ${noteHead}
+          <staff>1</staff>
+        </note>`);
+    });
+
+    [...flamInstruments, ...nonFlamInstruments].forEach((instrument, chordIndex) => {
+      const noteData = noteAt(instrument.gridRow);
+      const pitch = rowPitchMap[instrument.staffRow] ?? rowPitchMap[4];
+      const isGhost = noteData?.type === "ghost";
+      let noteHead = "";
+      if (instrument.noteHead === "x") {
+        noteHead = isGhost
+          ? '<notehead parentheses="yes">x</notehead>'
+          : "<notehead>x</notehead>";
+      } else if (isGhost) {
+        noteHead = '<notehead parentheses="yes">normal</notehead>';
+      }
+      const beamTag =
+        chordIndex === 0
+          ? beams[index]
+              .map((state, level) => `<beam number="${level + 1}">${state}</beam>`)
+              .join("")
+          : "";
+      const notationParts = chordIndex === 0 ? [...tupletParts] : [];
+      if (noteData?.type === "accent") {
+        notationParts.push("<articulations><accent/></articulations>");
+      }
+      const notationTag = notationParts.length
+        ? `<notations>${notationParts.join("")}</notations>`
+        : "";
+      xml.push(`
+        <note>
+          ${chordIndex > 0 ? "<chord/>" : ""}
+          <unpitched>
+            <display-step>${pitch.step}</display-step>
+            <display-octave>${pitch.octave}</display-octave>
+          </unpitched>
+          <duration>${duration}</duration>
+          <instrument id="P1-${instrument.id}" />
+          <voice>1</voice>
+          <type>${value.type}</type>
+          ${dots}
+          ${timeModification}
+          <stem>up</stem>
+          ${noteHead}
+          <staff>1</staff>
+          ${beamTag}
+          ${notationTag}
+        </note>`);
+    });
+  });
+  return xml;
 };
 
 export const buildMusicXml = ({
@@ -141,390 +405,38 @@ export const buildMusicXml = ({
   for (let measureIndex = 0; measureIndex < measures; measureIndex += 1) {
     const measureOffsetTicks = measureIndex * measureTicks;
     const measureEndTick = measureOffsetTicks + measureTicks;
-    const voicesXml: string[] = [];
-    const globalOnsetSet = new Set<number>();
-    Array.from(notes.keys())
-      .map((key) => parseKey(key))
-      .filter(
-        (parsedKey) =>
-          parsedKey &&
-          parsedKey.tick >= measureOffsetTicks &&
-          parsedKey.tick < measureEndTick
-      )
-      .forEach((parsedKey) => {
-        globalOnsetSet.add(parsedKey!.tick);
-      });
-    const globalOnsetTicks = Array.from(globalOnsetSet).sort((a, b) => a - b);
-    const globalNextTick = new Map<number, number>();
-    globalOnsetTicks.forEach((tick, index) => {
-      const next = globalOnsetTicks[index + 1] ?? measureEndTick;
-      globalNextTick.set(tick, next);
-    });
-
-    const noteMeta = globalOnsetTicks.map((absoluteTick, index) => {
-      const onset = absoluteTick - measureOffsetTicks;
-      const beatIndex = Math.floor(onset / ticksPerBeat);
-      const duration =
-        (globalNextTick.get(absoluteTick) ?? measureEndTick) - absoluteTick;
-      return {
-        index,
-        onset,
-        beatIndex,
-        duration,
-      };
-    });
-
-    const beatInfo = Array.from({ length: beatsPerMeasure }, () => ({
-      indices: [] as number[],
-      isTriplet: false,
-    }));
-
-    noteMeta.forEach((meta) => {
-      const subTick = meta.onset % ticksPerBeat;
-      if (meta.beatIndex >= 0 && meta.beatIndex < beatsPerMeasure) {
-        beatInfo[meta.beatIndex].indices.push(meta.index);
-        if (subTick % 4 === 0 && subTick % 3 !== 0) {
-          beatInfo[meta.beatIndex].isTriplet = true;
-        }
-      }
-    });
-
-    if (subdivisionsByBeat && subdivisionsByBeat.length >= beatsPerMeasure) {
-      const baseIndex = measureIndex * beatsPerMeasure;
-      beatInfo.forEach((info, index) => {
-        if (subdivisionsByBeat[baseIndex + index] === 3) {
-          info.isTriplet = true;
-        }
-      });
-    }
-
-    beatInfo.forEach((info) => {
-      info.indices.sort((a, b) => noteMeta[a].onset - noteMeta[b].onset);
-    });
-
-    const beam1States = new Array(globalOnsetTicks.length).fill("");
-    const beam2States = new Array(globalOnsetTicks.length).fill("");
-    const beatIsTriplet = beatInfo.map((info) => info.isTriplet);
-
-    const applyBeamsByGap = (
-      indices: number[],
-      maxGap: number,
-      target: string[]
-    ) => {
-      if (indices.length < 2) return;
-      let runStart = 0;
-      for (let i = 1; i < indices.length; i += 1) {
-        const prevIndex = indices[i - 1];
-        const currentIndex = indices[i];
-        const gap = noteMeta[currentIndex].onset - noteMeta[prevIndex].onset;
-        if (gap > maxGap) {
-          const runEnd = i - 1;
-          if (runEnd > runStart) {
-            target[indices[runStart]] = "begin";
-            for (let j = runStart + 1; j < runEnd; j += 1) {
-              target[indices[j]] = "continue";
-            }
-            target[indices[runEnd]] = "end";
-          }
-          runStart = i;
-        }
-      }
-      const finalEnd = indices.length - 1;
-      if (finalEnd > runStart) {
-        target[indices[runStart]] = "begin";
-        for (let j = runStart + 1; j < finalEnd; j += 1) {
-          target[indices[j]] = "continue";
-        }
-        target[indices[finalEnd]] = "end";
-      }
-    };
-
-    beatInfo.forEach((info) => {
-      const beam1Gap = info.isTriplet ? 4 : 6;
-      applyBeamsByGap(info.indices, beam1Gap, beam1States);
-      if (!info.isTriplet) {
-        applyBeamsByGap(info.indices, 3, beam2States);
-      }
-    });
-
-    const buildTupletNotation = (absoluteTick: number, duration: number) => {
-      const beatIndex = Math.floor(
-        (absoluteTick - measureOffsetTicks) / ticksPerBeat
-      );
-      if (beatIndex < 0 || beatIndex >= beatsPerMeasure) return "";
-      if (!beatIsTriplet[beatIndex]) return "";
-      const onsetInBeat =
-        (absoluteTick - measureOffsetTicks) % ticksPerBeat;
-      const endInBeat = Math.min(onsetInBeat + duration, ticksPerBeat);
-      const parts: string[] = [];
-      if (onsetInBeat === 0) {
-        parts.push(`<tuplet type="start" bracket="yes" number="1"/>`);
-      }
-      if (endInBeat >= ticksPerBeat) {
-        parts.push(`<tuplet type="stop" bracket="yes" number="1"/>`);
-      }
-      if (parts.length === 0) return "";
-      return `<notations>${parts.join("")}</notations>`;
-    };
-
     const notesXml: string[] = [];
-    if (globalOnsetTicks.length === 0) {
-      let restCursor = measureOffsetTicks;
-      while (restCursor < measureEndTick) {
-        const beatIndex = Math.floor(
-          (restCursor - measureOffsetTicks) / ticksPerBeat
-        );
-        const beatEndTick = Math.min(
-          measureEndTick,
-          measureOffsetTicks + (beatIndex + 1) * ticksPerBeat
-        );
-        const gap = beatEndTick - restCursor;
-        splitGapByBeat(gap, beatIsTriplet[beatIndex]).forEach((chunk) => {
-          const tupletTag = buildTupletNotation(restCursor, chunk);
-          const restType = durationToType(chunk);
-          const restTimeModification = durationToTimeModification(chunk);
-          const restDot = durationToDot(chunk);
-          notesXml.push(`
+
+    const measureHasNotes = Array.from(notes.keys()).some((key) => {
+      const parsedKey = parseKey(key);
+      return (
+        !!parsedKey &&
+        parsedKey.tick >= measureOffsetTicks &&
+        parsedKey.tick < measureEndTick
+      );
+    });
+
+    if (!measureHasNotes) {
+      notesXml.push(`
         <note>
-          <rest />
-          <duration>${chunk}</duration>
+          <rest measure="yes"/>
+          <duration>${measureTicks}</duration>
           <voice>1</voice>
-          <type>${restType}</type>
-          ${restDot}
-          ${restTimeModification}
-          ${tupletTag}
+          <type>whole</type>
         </note>`);
-          restCursor += chunk;
-        });
-      }
     } else {
-      let cursor = measureOffsetTicks;
-      globalOnsetTicks.forEach((absoluteTick, index) => {
-        if (absoluteTick > cursor) {
-          let gapCursor = cursor;
-          while (gapCursor < absoluteTick) {
-            const beatIndex = Math.floor(
-              (gapCursor - measureOffsetTicks) / ticksPerBeat
-            );
-            const beatEndTick = Math.min(
-              measureEndTick,
-              measureOffsetTicks + (beatIndex + 1) * ticksPerBeat
-            );
-            const gap = Math.min(beatEndTick, absoluteTick) - gapCursor;
-            splitGapByBeat(gap, beatIsTriplet[beatIndex]).forEach((chunk) => {
-              const tupletTag = buildTupletNotation(gapCursor, chunk);
-              const restType = durationToType(chunk);
-              const restTimeModification = durationToTimeModification(chunk);
-              const restDot = durationToDot(chunk);
-              notesXml.push(`
-        <note>
-          <rest />
-          <duration>${chunk}</duration>
-          <voice>1</voice>
-          <type>${restType}</type>
-          ${restDot}
-          ${restTimeModification}
-          ${tupletTag}
-        </note>`);
-              gapCursor += chunk;
-            });
-          }
-        }
-
-        const beatIndex = Math.floor(
-          (absoluteTick - measureOffsetTicks) / ticksPerBeat
+      for (let beatIndex = 0; beatIndex < beatsPerMeasure; beatIndex += 1) {
+        const globalBeatIndex = measureIndex * beatsPerMeasure + beatIndex;
+        const beatStartTick = measureOffsetTicks + beatIndex * ticksPerBeat;
+        notesXml.push(
+          ...buildBeatXml({
+            beatStartTick,
+            ticksPerBeat,
+            requestedDivision: subdivisionsByBeat?.[globalBeatIndex],
+            notes,
+          })
         );
-        const beatEndTick = Math.min(
-          measureEndTick,
-          measureOffsetTicks + (beatIndex + 1) * ticksPerBeat
-        );
-        const nextTick = globalNextTick.get(absoluteTick) ?? measureEndTick;
-        let rawDuration = Math.max(
-          1,
-          Math.min(nextTick, beatEndTick) - absoluteTick
-        );
-        if (beatIsTriplet[beatIndex]) {
-          rawDuration = Math.min(rawDuration, 4);
-        }
-        const activeInstruments = drumKit.filter((instrument) =>
-          notes.has(makeKey(instrument.gridRow, absoluteTick))
-        );
-        if (activeInstruments.length === 0) {
-          let restCursor = absoluteTick;
-          splitGapByBeat(rawDuration, beatIsTriplet[beatIndex]).forEach(
-            (chunk) => {
-            const tupletTag = buildTupletNotation(restCursor, chunk);
-            const restType = durationToType(chunk);
-            const restTimeModification = durationToTimeModification(chunk);
-            const restDot = durationToDot(chunk);
-            notesXml.push(`
-        <note>
-          <rest />
-          <duration>${chunk}</duration>
-          <voice>1</voice>
-          <type>${restType}</type>
-          ${restDot}
-              ${restTimeModification}
-              ${tupletTag}
-        </note>`);
-            restCursor += chunk;
-          }
-          );
-        } else {
-          // Separate flam and non-flam instruments
-          const flamInstruments = activeInstruments.filter((instrument) => {
-            const noteKey = makeKey(instrument.gridRow, absoluteTick);
-            return notes.get(noteKey)?.type === "flam";
-          });
-          const nonFlamInstruments = activeInstruments.filter((instrument) => {
-            const noteKey = makeKey(instrument.gridRow, absoluteTick);
-            return notes.get(noteKey)?.type !== "flam";
-          });
-
-          // Generate grace notes for flams first
-          flamInstruments.forEach((instrument, flamIndex) => {
-            const pitch = rowPitchMap[instrument.staffRow] ?? rowPitchMap[4];
-            const instrumentId = `P1-${instrument.id}`;
-            let noteHead = "";
-            if (instrument.noteHead === "x") {
-              noteHead = "<notehead>x</notehead>";
-            }
-            const chordTag = flamIndex > 0 ? "<chord/>" : "";
-            notesXml.push(`
-        <note>
-          ${chordTag}
-          <grace slash="yes"/>
-          <unpitched>
-            <display-step>${pitch.step}</display-step>
-            <display-octave>${pitch.octave}</display-octave>
-          </unpitched>
-          <instrument id="${instrumentId}" />
-          <voice>1</voice>
-          <type>eighth</type>
-          <stem>up</stem>
-          ${noteHead}
-          <staff>1</staff>
-        </note>`);
-          });
-
-          // Generate main notes (flam main notes + non-flam notes)
-          const mainNoteInstruments = [...flamInstruments, ...nonFlamInstruments];
-          mainNoteInstruments.forEach((instrument, chordIndex) => {
-            const noteKey = makeKey(instrument.gridRow, absoluteTick);
-            const noteData = notes.get(noteKey);
-            const pitch = rowPitchMap[instrument.staffRow] ?? rowPitchMap[4];
-            const instrumentId = `P1-${instrument.id}`;
-            const isGhost = noteData?.type === "ghost";
-
-            // Notehead with parentheses for ghost notes
-            let noteHead = "";
-            if (instrument.noteHead === "x") {
-              noteHead = isGhost
-                ? '<notehead parentheses="yes">x</notehead>'
-                : "<notehead>x</notehead>";
-            } else if (isGhost) {
-              noteHead = '<notehead parentheses="yes">normal</notehead>';
-            }
-
-            const noteType = durationToType(rawDuration);
-            const timeModification = durationToTimeModification(rawDuration);
-            const dot = durationToDot(rawDuration);
-
-            const beamParts: string[] = [];
-            if (chordIndex === 0) {
-              if (beam1States[index] !== "") {
-                beamParts.push(
-                  `<beam number="1">${beam1States[index]}</beam>`
-                );
-              }
-              if (beam2States[index] !== "") {
-                beamParts.push(
-                  `<beam number="2">${beam2States[index]}</beam>`
-                );
-              }
-            }
-            const beamTag = beamParts.join("");
-
-            // Build notations tag with tuplet and articulations
-            const tupletNotation = buildTupletNotation(absoluteTick, rawDuration);
-            const notationParts: string[] = [];
-
-            // Extract tuplet content if exists
-            if (tupletNotation) {
-              const tupletMatch = tupletNotation.match(/<notations>(.*?)<\/notations>/);
-              if (tupletMatch) {
-                notationParts.push(tupletMatch[1]);
-              }
-            }
-
-            // Add accent articulation
-            if (noteData?.type === "accent") {
-              notationParts.push("<articulations><accent/></articulations>");
-            }
-
-            const notationTag = notationParts.length > 0
-              ? `<notations>${notationParts.join("")}</notations>`
-              : "";
-
-            const chordTag = chordIndex > 0 ? "<chord/>" : "";
-            notesXml.push(`
-        <note>
-          ${chordTag}
-          <unpitched>
-            <display-step>${pitch.step}</display-step>
-            <display-octave>${pitch.octave}</display-octave>
-          </unpitched>
-          <duration>${rawDuration}</duration>
-          <instrument id="${instrumentId}" />
-          <voice>1</voice>
-          <type>${noteType}</type>
-          ${dot}
-          ${timeModification}
-          <stem>up</stem>
-          ${noteHead}
-          <staff>1</staff>
-          ${beamTag}
-          ${notationTag}
-        </note>`);
-          });
-        }
-        cursor = absoluteTick + rawDuration;
-      });
-
-      if (cursor < measureEndTick) {
-        let restCursor = cursor;
-        while (restCursor < measureEndTick) {
-          const beatIndex = Math.floor(
-            (restCursor - measureOffsetTicks) / ticksPerBeat
-          );
-          const beatEndTick = Math.min(
-            measureEndTick,
-            measureOffsetTicks + (beatIndex + 1) * ticksPerBeat
-          );
-          const gap = beatEndTick - restCursor;
-          splitGapByBeat(gap, beatIsTriplet[beatIndex]).forEach((chunk) => {
-            const tupletTag = buildTupletNotation(restCursor, chunk);
-            const restType = durationToType(chunk);
-            const restTimeModification = durationToTimeModification(chunk);
-            const restDot = durationToDot(chunk);
-            notesXml.push(`
-        <note>
-          <rest />
-          <duration>${chunk}</duration>
-          <voice>1</voice>
-          <type>${restType}</type>
-          ${restDot}
-          ${restTimeModification}
-          ${tupletTag}
-        </note>`);
-            restCursor += chunk;
-          });
-        }
       }
-    }
-
-    if (notesXml.length > 0) {
-      voicesXml.push(notesXml.join(""));
     }
 
     const attributes =
@@ -550,7 +462,7 @@ export const buildMusicXml = ({
     measuresXml.push(`
     <measure number="${measureIndex + 1}">
       ${attributes}
-      ${voicesXml.join("")}
+      ${notesXml.join("")}
     </measure>`);
   }
 

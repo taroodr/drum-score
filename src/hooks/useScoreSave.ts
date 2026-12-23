@@ -5,6 +5,11 @@ import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { saveScore, type CloudScore, type SavedGrid as CloudSavedGrid } from "@/lib/firestore";
 import type { NoteType } from "@/components/DrumGrid";
+import {
+  SCORE_DATA_VERSION,
+  upgradeSavedGrid,
+  type SavedScoreData,
+} from "@/lib/scoreData";
 
 const STORAGE_KEY = "drum-score:v1";
 
@@ -14,7 +19,7 @@ type NoteData = {
 };
 
 export type SavedGrid = {
-  version: 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1;
+  version: 9 | 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1;
   measures: number;
   beatsPerMeasure: number;
   subdivisions: number;
@@ -93,7 +98,7 @@ export function useScoreSave({
 
   const buildSavePayload = useCallback((): SavedGrid => {
     return {
-      version: 8,
+      version: SCORE_DATA_VERSION as 9,
       measures,
       beatsPerMeasure,
       subdivisions: 4,
@@ -143,7 +148,7 @@ export function useScoreSave({
   }, [user, scoreTitle, t, buildSavePayload, currentScoreId]);
 
   const handleCloudLoad = useCallback((score: CloudScore) => {
-    const parsed = score.data;
+    const parsed = upgradeSavedGrid(score.data as SavedScoreData) as SavedGrid;
     const safeMeasures = clampMeasures(parsed.measures ?? 2);
     const totalBeats = safeMeasures * beatsPerMeasure;
     const fallbackSubdivisions =
@@ -180,16 +185,11 @@ export function useScoreSave({
       return;
     }
     try {
-      const parsed = JSON.parse(raw) as SavedGrid;
+      const parsed = upgradeSavedGrid(JSON.parse(raw) as SavedScoreData) as SavedGrid;
       if (
-        parsed.version !== 1 &&
-        parsed.version !== 2 &&
-        parsed.version !== 3 &&
-        parsed.version !== 4 &&
-        parsed.version !== 5 &&
-        parsed.version !== 6 &&
-        parsed.version !== 7 &&
-        parsed.version !== 8
+        typeof parsed.version !== "number" ||
+        parsed.version < 1 ||
+        parsed.version > SCORE_DATA_VERSION
       ) {
         setLastSavedAt({ key: "status.unsupported" });
         return;
@@ -235,16 +235,11 @@ export function useScoreSave({
       return;
     }
     try {
-      const parsed = JSON.parse(raw) as SavedGrid;
+      const parsed = upgradeSavedGrid(JSON.parse(raw) as SavedScoreData) as SavedGrid;
       if (
-        parsed.version !== 1 &&
-        parsed.version !== 2 &&
-        parsed.version !== 3 &&
-        parsed.version !== 4 &&
-        parsed.version !== 5 &&
-        parsed.version !== 6 &&
-        parsed.version !== 7 &&
-        parsed.version !== 8
+        typeof parsed.version !== "number" ||
+        parsed.version < 1 ||
+        parsed.version > SCORE_DATA_VERSION
       )
         return;
       const safeMeasures = clampMeasures(parsed.measures ?? 2);

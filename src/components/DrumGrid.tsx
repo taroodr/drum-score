@@ -9,6 +9,12 @@ import {
   staffRowCount,
 } from "@/lib/drumKit";
 import { buildMusicXml } from "@/lib/musicXml";
+import {
+  DEFAULT_DIVISION,
+  TICKS_PER_BEAT,
+  type Division,
+} from "@/lib/scoreData";
+import DivisionMenu, { type DivisionScope } from "@/components/DivisionMenu";
 import { useLanguage } from "@/components/LanguageProvider";
 
 const VerovioViewer = dynamic(() => import("@/components/VerovioViewer"), {
@@ -21,13 +27,22 @@ import { useScoreSave, type SavedGrid } from "@/hooks/useScoreSave";
 import { useExport } from "@/hooks/useExport";
 
 const beatsPerMeasure = 4;
-const ticksPerBeat = 12;
+const ticksPerBeat = TICKS_PER_BEAT;
 const defaultBpm = 100;
-const divisionOptions = [
-  { value: 4, label: "16th" },
-  { value: 2, label: "8th" },
-  { value: 3, label: "16th triplet" },
-] as const;
+
+// Spoken counts shown above each cell, by division.
+const countLabels: Record<number, string[]> = {
+  2: ["", "&"],
+  3: ["", "&", "a"],
+  4: ["", "e", "&", "a"],
+  6: ["", "la", "li", "&", "la", "li"],
+  8: ["", "·", "e", "·", "&", "·", "a", "·"],
+};
+
+type BeatClipboard = {
+  division: number;
+  notes: { row: number; offset: number; data: NoteData }[];
+};
 
 export type NoteType = "normal" | "ghost" | "accent" | "flam";
 
@@ -122,14 +137,15 @@ const createShuffleNotes = (measures: number) => {
 
   for (let beatIndex = 0; beatIndex < totalBeats; beatIndex += 1) {
     const beatStartTick = beatIndex * ticksPerBeat;
-    map.set(makeKey(hihatRow, beatStartTick), { duration: 4, type: "normal" });
-    map.set(makeKey(hihatRow, beatStartTick + 8), { duration: 4, type: "normal" });
+    const third = ticksPerBeat / 3;
+    map.set(makeKey(hihatRow, beatStartTick), { duration: third, type: "normal" });
+    map.set(makeKey(hihatRow, beatStartTick + 2 * third), { duration: third, type: "normal" });
     const beatInMeasure = beatIndex % beatsPerMeasure;
     if (beatInMeasure === 1 || beatInMeasure === 3) {
-      map.set(makeKey(snareRow, beatStartTick), { duration: 4, type: "normal" });
+      map.set(makeKey(snareRow, beatStartTick), { duration: third, type: "normal" });
     }
     if (beatInMeasure === 0 || beatInMeasure === 2) {
-      map.set(makeKey(kickRow, beatStartTick), { duration: 4, type: "normal" });
+      map.set(makeKey(kickRow, beatStartTick), { duration: third, type: "normal" });
     }
   }
 
@@ -151,7 +167,8 @@ const deserializeNotes = (
       parsed.version === 5 ||
       parsed.version === 6 ||
       parsed.version === 7 ||
-      parsed.version === 8) &&
+      parsed.version === 8 ||
+      parsed.version === 9) &&
     Array.isArray(parsed.notes)
   ) {
     parsed.notes.forEach((note) => {
@@ -197,7 +214,7 @@ const deserializeNotes = (
   return next;
 };
 
-export default function DrumGrid() {
+export default function DrumGrid({ showHeader = true }: { showHeader?: boolean } = {}) {
   const [measures, setMeasures] = useState(2);
   const [notes, setNotes] = useState<Map<string, NoteData>>(() => new Map());
   const [noteType, setNoteType] = useState<NoteType>("normal");
@@ -213,6 +230,11 @@ export default function DrumGrid() {
     () => Array.from({ length: 2 * beatsPerMeasure }, () => 4)
   );
   const divisionGridRef = useRef<HTMLDivElement | null>(null);
+  const [divisionMenu, setDivisionMenu] = useState<{
+    beat: number;
+    anchor: DOMRect;
+  } | null>(null);
+  const [beatClipboard, setBeatClipboard] = useState<BeatClipboard | null>(null);
   const staffGridRef = useRef<HTMLDivElement | null>(null);
   const isSyncingScrollRef = useRef(false);
   const cursorRef = useRef<HTMLDivElement | null>(null);
@@ -376,33 +398,117 @@ export default function DrumGrid() {
     setNotes(new Map());
   };
 
-  const handleBeatDivisionToggle = (globalBeatIndex: number) => {
-    setSubdivisionsByBeat((prev) => {
-      const current = prev[globalBeatIndex] ?? 4;
-      const optionIndex = divisionOptions.findIndex(
-        (option) => option.value === current
+  /**
+   * Change the division of the given beats. Notes that do not sit on the new
+   * grid move to the nearest cell; notes that land on the same cell merge.
+   */
+  const applyDivision = useCallback(
+    (beats: number[], division: Division) => {
+      const targets = new Set(beats);
+      const step = ticksPerBeat / division;
+      setSubdivisionsByBeat((prev) =>
+        prev.map((value, index) => (targets.has(index) ? division : value))
       );
-      const nextOption =
-        divisionOptions[(optionIndex + 1) % divisionOptions.length];
-      const next = [...prev];
-      next[globalBeatIndex] = nextOption.value;
+      setNotes((prev) => {
+        const next = new Map<string, NoteData>();
+        const moved: [string, NoteData][] = [];
+        prev.forEach((noteData, key) => {
+          const parsedKey = parseKey(key);
+          if (!parsedKey) return;
+          const beat = Math.floor(parsedKey.tick / ticksPerBeat);
+          if (!targets.has(beat)) {
+            next.set(key, noteData);
+            return;
+          }
+          const beatStart = beat * ticksPerBeat;
+          const slot = Math.min(
+            division - 1,
+            Math.round((parsedKey.tick - beatStart) / step)
+          );
+          moved.push([
+            makeKey(parsedKey.row, beatStart + slot * step),
+            { ...noteData, duration: step },
+          ]);
+        });
+        moved.forEach(([key, noteData]) => {
+          if (!next.has(key)) next.set(key, noteData);
+        });
+        return next;
+      });
+    },
+    []
+  );
+
+  const handleDivisionSelect = useCallback(
+    (division: Division, scope: DivisionScope) => {
+      if (!divisionMenu) return;
+      const { beat } = divisionMenu;
+      const beats =
+        scope === "measure"
+          ? Array.from(
+              { length: beatsPerMeasure },
+              (_, index) =>
+                Math.floor(beat / beatsPerMeasure) * beatsPerMeasure + index
+            )
+          : [beat];
+      applyDivision(beats, division);
+      setDivisionMenu(null);
+    },
+    [applyDivision, divisionMenu]
+  );
+
+  const handleBeatCopy = useCallback(() => {
+    if (!divisionMenu) return;
+    const { beat } = divisionMenu;
+    const beatStart = beat * ticksPerBeat;
+    const copied: BeatClipboard["notes"] = [];
+    notes.forEach((data, key) => {
+      const parsedKey = parseKey(key);
+      if (!parsedKey) return;
+      if (parsedKey.tick < beatStart || parsedKey.tick >= beatStart + ticksPerBeat) return;
+      copied.push({ row: parsedKey.row, offset: parsedKey.tick - beatStart, data });
+    });
+    setBeatClipboard({
+      division: subdivisionsByBeat[beat] ?? DEFAULT_DIVISION,
+      notes: copied,
+    });
+    setDivisionMenu(null);
+  }, [divisionMenu, notes, subdivisionsByBeat]);
+
+  const handleBeatPaste = useCallback(() => {
+    if (!divisionMenu || !beatClipboard) return;
+    const { beat } = divisionMenu;
+    const beatStart = beat * ticksPerBeat;
+    setSubdivisionsByBeat((prev) =>
+      prev.map((value, index) => (index === beat ? beatClipboard.division : value))
+    );
+    setNotes((prev) => {
+      const next = new Map<string, NoteData>();
+      prev.forEach((data, key) => {
+        const parsedKey = parseKey(key);
+        if (
+          parsedKey &&
+          parsedKey.tick >= beatStart &&
+          parsedKey.tick < beatStart + ticksPerBeat
+        ) {
+          return;
+        }
+        next.set(key, data);
+      });
+      beatClipboard.notes.forEach(({ row, offset, data }) => {
+        next.set(makeKey(row, beatStart + offset), data);
+      });
       return next;
     });
-  };
+    setDivisionMenu(null);
+  }, [beatClipboard, divisionMenu]);
+
+  const closeDivisionMenu = useCallback(() => setDivisionMenu(null), []);
 
   const rows = useMemo(
     () => Array.from({ length: staffRowCount }, (_, row) => row),
     []
   );
-  const getDivisionLabel = useCallback(
-    (value: number) => {
-      if (value === 2) return t("division.8th");
-      if (value === 3) return t("division.triplet");
-      return t("division.16th");
-    },
-    [t]
-  );
-
   const handleDivisionScroll = useCallback(() => {
     if (!divisionGridRef.current || !staffGridRef.current) return;
     if (isSyncingScrollRef.current) return;
@@ -450,62 +556,31 @@ export default function DrumGrid() {
         className="grid-shell"
         aria-label="Drum staff editor"
       >
-      <header className="grid-header">
-        <div>
-          <p className="eyebrow">{t("hero.eyebrow")}</p>
-          <h1>{t("hero.title")}</h1>
-          <p className="subtle">{t("hero.subtitle")}</p>
-        </div>
-      </header>
-      <div className="ad-zone" aria-label="Advertisement">
-        <span>{t("ad.label")}</span>
-      </div>
-
-      <div className="controls">
-        <div className="control-block">
-          <label>{t("controls.storage")}</label>
-          <div className="button-row">
-            <button type="button" onClick={handleSave}>
-              {t("controls.storage.save")}
-            </button>
-            <button type="button" onClick={handleLoad} className="ghost">
-              {t("controls.storage.load")}
-            </button>
-            <button type="button" onClick={handleClear} className="ghost">
-              {t("controls.storage.clear")}
-            </button>
+      {showHeader && (
+        <header className="grid-header">
+          <div>
+            <p className="eyebrow">{t("hero.eyebrow")}</p>
+            <h1>{t("hero.title")}</h1>
+            <p className="subtle">{t("hero.subtitle")}</p>
           </div>
-          {user && (
-            <div className="button-row" style={{ marginTop: 8 }}>
-              <button type="button" onClick={() => setShowSaveDialog(true)}>
-                {t("cloud.save")}
-              </button>
-              <button type="button" onClick={() => setShowScoreList(true)} className="ghost">
-                {t("cloud.load")}
-              </button>
-            </div>
-          )}
-          <span className="helper">
-            {lastSavedAt
-              ? `${t("status.prefix")} ${t(lastSavedAt.key, lastSavedAt.detail ? { value: lastSavedAt.detail } : undefined)}`
-              : ""}
-          </span>
-        </div>
-      </div>
+        </header>
+      )}
 
-      {/* Playback Controls - Primary Actions */}
-      <div className="playback-bar">
-        <div className="playback-controls">
-          <button
-            type="button"
-            className={`play-btn ${isPlaying ? "playing" : ""}`}
-            onClick={isPlaying ? stopPlayback : playMidi}
-            title={isPlaying ? t("controls.playback.stop") : t("controls.playback.play")}
-          >
-            {isPlaying ? "⏹" : "▶"}
-          </button>
-          <div className="bpm-control">
-            <label htmlFor="bpm-input">{t("controls.bpm")}</label>
+      {/* Editor toolbar: transport + file actions, then editing tools */}
+      <div className="toolbar editor-bar">
+        <div className="editor-bar-row">
+          <div className="editor-bar-cluster">
+            <button
+              type="button"
+              className={`play-btn ${isPlaying ? "playing" : ""}`}
+              onClick={isPlaying ? stopPlayback : playMidi}
+              title={isPlaying ? t("controls.playback.stop") : t("controls.playback.play")}
+              aria-label={isPlaying ? t("controls.playback.stop") : t("controls.playback.play")}
+            >
+              {isPlaying ? "⏹" : "▶"}
+            </button>
+            <div className="bpm-control">
+              <label htmlFor="bpm-input">{t("controls.bpm")}</label>
             <input
               id="bpm-input"
               type="number"
@@ -531,18 +606,81 @@ export default function DrumGrid() {
                 }
               }}
             />
+            </div>
+            <div className="editor-bar-inline">
+              <span className="editor-bar-label">{t("controls.measures")}</span>
+              <div className="measure-buttons">
+                <button
+                  type="button"
+                  className="measure-btn"
+                  onClick={() => handleMeasureChange(measures - 1)}
+                  disabled={measures <= 1}
+                  title={t("controls.measures.remove")}
+                >
+                  −
+                </button>
+                <span className="measure-count">{measures}</span>
+                <button
+                  type="button"
+                  className="measure-btn"
+                  onClick={() => handleMeasureChange(measures + 1)}
+                  disabled={measures >= 32}
+                  title={t("controls.measures.add")}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="editor-bar-cluster editor-bar-actions">
+            <div className="button-row">
+              <button type="button" onClick={handleSave}>
+                {t("controls.storage.save")}
+              </button>
+              <button type="button" onClick={handleLoad} className="ghost">
+                {t("controls.storage.load")}
+              </button>
+              <button type="button" onClick={handleClear} className="ghost">
+                {t("controls.storage.clear")}
+              </button>
+              {user && (
+                <>
+                  <button type="button" onClick={() => setShowSaveDialog(true)}>
+                    {t("cloud.save")}
+                  </button>
+                  <button type="button" onClick={() => setShowScoreList(true)} className="ghost">
+                    {t("cloud.load")}
+                  </button>
+                </>
+              )}
+            </div>
+            <div className="export-group">
+            <button
+              type="button"
+              className="export-toggle"
+              onClick={() => setShowExportMenu(!showExportMenu)}
+            >
+              {t("controls.export")} ▾
+            </button>
+            {showExportMenu && (
+              <div className="export-menu">
+                <button type="button" onClick={() => { exportPdf(); setShowExportMenu(false); }}>
+                  {t("controls.export.pdf")}
+                </button>
+                <button type="button" onClick={() => { exportPng(); setShowExportMenu(false); }}>
+                  {t("controls.export.image")}
+                </button>
+                <button type="button" onClick={() => { exportMidi(); setShowExportMenu(false); }}>
+                  {t("controls.export.midi")}
+                </button>
+              </div>
+            )}
+            </div>
           </div>
         </div>
-        <div className="playback-status">
-          {exportStatus && (
-            <span className="status-text">{t(exportStatus.key)}</span>
-          )}
-        </div>
-      </div>
 
-      {/* Editor Toolbar */}
-      <div className="toolbar">
-        <div className="toolbar-section">
+        <div className="editor-bar-row editor-bar-tools">
           <div className="toolbar-group">
             <label>{t("controls.noteType")}</label>
             <div className="note-type-selector">
@@ -604,8 +742,6 @@ export default function DrumGrid() {
               </select>
             </div>
           </div>
-        </div>
-        <div className="toolbar-section">
           <div className="toolbar-group">
             <label htmlFor="zoom-input">Zoom</label>
             <div className="measure-input">
@@ -622,53 +758,17 @@ export default function DrumGrid() {
               </select>
             </div>
           </div>
-          <div className="toolbar-group">
-            <label>{t("controls.measures")}</label>
-            <div className="measure-buttons">
-              <button
-                type="button"
-                className="measure-btn"
-                onClick={() => handleMeasureChange(measures - 1)}
-                disabled={measures <= 1}
-                title={t("controls.measures.remove")}
-              >
-                −
-              </button>
-              <span className="measure-count">{measures}</span>
-              <button
-                type="button"
-                className="measure-btn"
-                onClick={() => handleMeasureChange(measures + 1)}
-                disabled={measures >= 32}
-                title={t("controls.measures.add")}
-              >
-                +
-              </button>
-            </div>
-          </div>
-          <div className="toolbar-group export-group">
-            <button
-              type="button"
-              className="export-toggle"
-              onClick={() => setShowExportMenu(!showExportMenu)}
-            >
-              {t("controls.export")} ▾
-            </button>
-            {showExportMenu && (
-              <div className="export-menu">
-                <button type="button" onClick={() => { exportPdf(); setShowExportMenu(false); }}>
-                  {t("controls.export.pdf")}
-                </button>
-                <button type="button" onClick={() => { exportPng(); setShowExportMenu(false); }}>
-                  {t("controls.export.image")}
-                </button>
-                <button type="button" onClick={() => { exportMidi(); setShowExportMenu(false); }}>
-                  {t("controls.export.midi")}
-                </button>
-              </div>
-            )}
-          </div>
         </div>
+
+        {(lastSavedAt || exportStatus) && (
+          <div className="editor-bar-status" role="status">
+            {exportStatus
+              ? t(exportStatus.key)
+              : lastSavedAt
+                ? `${t("status.prefix")} ${t(lastSavedAt.key, lastSavedAt.detail ? { value: lastSavedAt.detail } : undefined)}`
+                : ""}
+          </div>
+        )}
       </div>
 
       <div
@@ -699,24 +799,50 @@ export default function DrumGrid() {
                       measureIndex * beatsPerMeasure + beatIndex;
                     const subdivisions =
                       getSubdivisionsForBeat(globalBeatIndex);
-                    const divisionLabel = getDivisionLabel(subdivisions);
+                    const labels =
+                      countLabels[subdivisions] ??
+                      Array.from({ length: subdivisions }, () => "");
+                    const isOpen = divisionMenu?.beat === globalBeatIndex;
                     return (
                       <button
                         key={`division-beat-${measureIndex}-${beatIndex}`}
                         type="button"
                         className={`division-beat ${
                           beatIndex === 0 ? "measure-start" : ""
-                        } ${beatIndex % 2 === 0 ? "beat-even" : "beat-odd"}`}
+                        } ${beatIndex % 2 === 0 ? "beat-even" : "beat-odd"} ${
+                          isOpen ? "open" : ""
+                        }`}
                         style={{
-                        gridTemplateColumns: `repeat(${subdivisions}, var(--cell-size))`,
+                          gridTemplateColumns: `repeat(${subdivisions}, var(--cell-size))`,
                         }}
-                        onClick={() =>
-                          handleBeatDivisionToggle(globalBeatIndex)
-                        }
+                        aria-haspopup="dialog"
+                        aria-expanded={isOpen}
+                        aria-label={t("division.menu.open", {
+                          beat: String(beatIndex + 1),
+                        })}
+                        title={t(`division.name.${subdivisions}`)}
+                        onClick={(event) => {
+                          if (isOpen) {
+                            setDivisionMenu(null);
+                            return;
+                          }
+                          setDivisionMenu({
+                            beat: globalBeatIndex,
+                            anchor: event.currentTarget.getBoundingClientRect(),
+                          });
+                        }}
                       >
-                        <span className="division-label-single">
-                          {divisionLabel}
-                        </span>
+                        {labels.map((label, index) => (
+                          <span
+                            key={index}
+                            className={`division-cell ${
+                              index === 0 ? "beat-start" : ""
+                            }`}
+                            aria-hidden
+                          >
+                            {index === 0 ? beatIndex + 1 : label}
+                          </span>
+                        ))}
                       </button>
                     );
                   })}
@@ -725,6 +851,19 @@ export default function DrumGrid() {
             })}
           </div>
         </div>
+        {divisionMenu ? (
+          <DivisionMenu
+            key={divisionMenu.beat}
+            anchor={divisionMenu.anchor}
+            beatNumber={(divisionMenu.beat % beatsPerMeasure) + 1}
+            current={getSubdivisionsForBeat(divisionMenu.beat)}
+            canPaste={beatClipboard !== null}
+            onSelect={handleDivisionSelect}
+            onCopy={handleBeatCopy}
+            onPaste={handleBeatPaste}
+            onClose={closeDivisionMenu}
+          />
+        ) : null}
         <div className="staff-body">
         <button
           type="button"
@@ -859,9 +998,6 @@ export default function DrumGrid() {
           <div ref={cursorRef} className="playback-cursor" style={{ display: "none" }} />
         </div>
         </div>
-      </div>
-      <div className="ad-zone" aria-label="Advertisement">
-        <span>{t("ad.label")}</span>
       </div>
 
       <div className="osmd-panel" ref={osmdExportRef}>
