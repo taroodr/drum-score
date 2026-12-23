@@ -7,12 +7,12 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { saveScore, type CloudScore, type SavedGrid as CloudSavedGrid } from "@/lib/firestore";
 import type { NoteType } from "@/components/DrumGrid";
 import {
+  EDITOR_HANDOFF_KEY,
+  LEGACY_LOCAL_SAVE_KEY,
   SCORE_DATA_VERSION,
   upgradeSavedGrid,
   type SavedScoreData,
 } from "@/lib/scoreData";
-
-const STORAGE_KEY = "drum-score:v1";
 
 type NoteData = {
   duration: number;
@@ -67,12 +67,10 @@ interface UseScoreSaveReturn {
   showSaveDialog: boolean;
   setShowSaveDialog: (show: boolean) => void;
   isSaving: boolean;
-  handleSave: () => void;
-  handleLoad: () => void;
   handleCloudSave: () => Promise<void>;
   handleCloudLoad: (score: CloudScore) => void;
   buildSavePayload: () => SavedGrid;
-  loadFromLocalStorage: () => void;
+  loadInitialScore: () => void;
 }
 
 export function useScoreSave({
@@ -87,7 +85,7 @@ export function useScoreSave({
   deserializeNotes,
   clampMeasures,
 }: UseScoreSaveOptions): UseScoreSaveReturn {
-  const { locale, t } = useLanguage();
+  const { t } = useLanguage();
   const { user } = useAuth();
 
   const [lastSavedAt, setLastSavedAt] = useState<{ key: string; detail?: string } | null>(null);
@@ -116,16 +114,6 @@ export function useScoreSave({
     };
   }, [measures, beatsPerMeasure, subdivisionsByBeat, notes]);
 
-  const handleSave = useCallback(() => {
-    const payload = buildSavePayload();
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    track("save_local");
-    setLastSavedAt({
-      key: "status.saved",
-      detail: new Date().toLocaleString(locale),
-    });
-  }, [buildSavePayload, locale]);
-
   const handleCloudSave = useCallback(async () => {
     if (!user) return;
     const title = scoreTitle.trim() || t("cloud.untitled");
@@ -135,6 +123,8 @@ export function useScoreSave({
       const id = await saveScore(user.uid, title, payload as CloudSavedGrid, currentScoreId || undefined);
       if (id) {
         track("save_cloud", { measures: payload.measures, new_score: !currentScoreId });
+        // The score now lives in the cloud; drop the old in-browser copy.
+        window.localStorage.removeItem(LEGACY_LOCAL_SAVE_KEY);
         setCurrentScoreId(id);
         setScoreTitle(title);
         setLastSavedAt({
@@ -181,52 +171,14 @@ export function useScoreSave({
     });
   }, [beatsPerMeasure, clampMeasures, deserializeNotes, setMeasures, setSubdivisionsByBeat, setNotes]);
 
-  const handleLoad = useCallback(() => {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      setLastSavedAt({ key: "status.noSave" });
-      return;
-    }
-    try {
-      const parsed = upgradeSavedGrid(JSON.parse(raw) as SavedScoreData) as SavedGrid;
-      if (
-        typeof parsed.version !== "number" ||
-        parsed.version < 1 ||
-        parsed.version > SCORE_DATA_VERSION
-      ) {
-        setLastSavedAt({ key: "status.unsupported" });
-        return;
-      }
-      const safeMeasures = clampMeasures(parsed.measures ?? 2);
-      const totalBeats = safeMeasures * beatsPerMeasure;
-      const fallbackSubdivisions =
-        typeof parsed.subdivisions === "number" ? parsed.subdivisions : 4;
-      const safeSubdivisionsByBeat =
-        parsed.subdivisionsPerBeat?.length === totalBeats
-          ? parsed.subdivisionsPerBeat
-          : parsed.subdivisionsPerMeasure?.length === safeMeasures
-            ? Array.from({ length: totalBeats }, (_, index) => {
-                const measureIndex = Math.floor(index / beatsPerMeasure);
-                return parsed.subdivisionsPerMeasure?.[measureIndex] ?? 4;
-              })
-            : Array.from({ length: totalBeats }, () => fallbackSubdivisions);
-      const filtered = deserializeNotes(
-        parsed,
-        safeMeasures,
-        fallbackSubdivisions
-      );
-      setMeasures(safeMeasures);
-      setSubdivisionsByBeat(safeSubdivisionsByBeat);
-      setNotes(filtered);
-      setLastSavedAt({ key: "status.loaded.local" });
-    } catch (error) {
-      console.warn("Failed to load saved drum score", error);
-      setLastSavedAt({ key: "status.failedLoad" });
-    }
-  }, [beatsPerMeasure, clampMeasures, deserializeNotes, setMeasures, setSubdivisionsByBeat, setNotes]);
-
-  const loadFromLocalStorage = useCallback(() => {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+  /**
+   * What the editor opens with: a score handed over from another page (used
+   * once), else a score left by the old in-browser save, else the default.
+   */
+  const loadInitialScore = useCallback(() => {
+    const handoff = window.localStorage.getItem(EDITOR_HANDOFF_KEY);
+    if (handoff) window.localStorage.removeItem(EDITOR_HANDOFF_KEY);
+    const raw = handoff ?? window.localStorage.getItem(LEGACY_LOCAL_SAVE_KEY);
     if (!raw) {
       const defaultMeasures = 2;
       setMeasures(defaultMeasures);
@@ -289,11 +241,9 @@ export function useScoreSave({
     showSaveDialog,
     setShowSaveDialog,
     isSaving,
-    handleSave,
-    handleLoad,
     handleCloudSave,
     handleCloudLoad,
     buildSavePayload,
-    loadFromLocalStorage,
+    loadInitialScore,
   };
 }

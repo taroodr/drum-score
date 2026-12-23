@@ -7,6 +7,18 @@
 
 export const TICKS_PER_BEAT = 24;
 export const SCORE_DATA_VERSION = 9;
+
+/**
+ * One-shot hand-off of a score into the editor (e.g. "Edit This Score" on a
+ * community page). The editor loads it once and removes it.
+ */
+export const EDITOR_HANDOFF_KEY = "drum-score:handoff";
+/**
+ * Where the old "save in browser" feature kept a score. Saving is cloud-only
+ * now: the editor still opens a score found here, and removes it after the
+ * first successful cloud save, so nobody loses work.
+ */
+export const LEGACY_LOCAL_SAVE_KEY = "drum-score:v1";
 const LEGACY_TICKS_PER_BEAT = 12;
 
 /** Divisions offered in the editor, in menu order. */

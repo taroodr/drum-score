@@ -21,6 +21,7 @@ const VerovioViewer = dynamic(() => import("@/components/VerovioViewer"), {
   ssr: false,
 });
 import { useAuth } from "@/components/AuthProvider";
+import { signInWithGoogle } from "@/lib/auth";
 import ScoreList from "@/components/ScoreList";
 import { useAudioPlayback } from "@/hooks/useAudioPlayback";
 import { useScoreSave, type SavedGrid } from "@/hooks/useScoreSave";
@@ -312,11 +313,9 @@ export default function DrumGrid({ showHeader = true }: { showHeader?: boolean }
     showSaveDialog,
     setShowSaveDialog,
     isSaving,
-    handleSave,
-    handleLoad,
     handleCloudSave,
     handleCloudLoad,
-    loadFromLocalStorage,
+    loadInitialScore,
   } = useScoreSave({
     measures,
     beatsPerMeasure,
@@ -330,10 +329,28 @@ export default function DrumGrid({ showHeader = true }: { showHeader?: boolean }
     clampMeasures,
   });
 
-  // Load from local storage on mount
+  // Open the handed-over / previously saved score, or the default, on mount.
+  // Run once: the hand-off is consumed when read, so a second run (React
+  // StrictMode re-runs effects in development) must not load again.
+  const initialLoadDone = useRef(false);
   useEffect(() => {
-    loadFromLocalStorage();
-  }, [loadFromLocalStorage]);
+    if (initialLoadDone.current) return;
+    initialLoadDone.current = true;
+    loadInitialScore();
+  }, [loadInitialScore]);
+
+  // Saving is cloud-only: signed-out users sign in with Google first.
+  const withSignIn = useCallback(
+    async (action: () => void) => {
+      if (user) {
+        action();
+        return;
+      }
+      const signedIn = await signInWithGoogle();
+      if (signedIn) action();
+    },
+    [user]
+  );
 
   const toggleNote = useCallback(
     (
@@ -635,25 +652,15 @@ export default function DrumGrid({ showHeader = true }: { showHeader?: boolean }
 
           <div className="editor-bar-cluster editor-bar-actions">
             <div className="button-row">
-              <button type="button" onClick={handleSave}>
-                {t("controls.storage.save")}
+              <button type="button" onClick={() => withSignIn(() => setShowSaveDialog(true))}>
+                {t("cloud.save")}
               </button>
-              <button type="button" onClick={handleLoad} className="ghost">
-                {t("controls.storage.load")}
+              <button type="button" onClick={() => withSignIn(() => setShowScoreList(true))} className="ghost">
+                {t("cloud.load")}
               </button>
               <button type="button" onClick={handleClear} className="ghost">
                 {t("controls.storage.clear")}
               </button>
-              {user && (
-                <>
-                  <button type="button" onClick={() => setShowSaveDialog(true)}>
-                    {t("cloud.save")}
-                  </button>
-                  <button type="button" onClick={() => setShowScoreList(true)} className="ghost">
-                    {t("cloud.load")}
-                  </button>
-                </>
-              )}
             </div>
             <div className="export-group">
             <button

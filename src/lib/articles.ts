@@ -159,7 +159,7 @@ const articles: Article[] = [
               items: [
                 "Press play to hear the part with drum samples and fix anything that sounds wrong.",
                 "Export as PDF or PNG for printing, or as MIDI to bring the part into a DAW.",
-                "Save in the browser, or sign in with Google to save to the cloud and publish the score to the community.",
+                "Sign in with Google to save the score to the cloud and publish it to the community.",
               ],
             },
           ],
@@ -259,7 +259,7 @@ const articles: Article[] = [
               items: [
                 "再生ボタンでドラムの音で聴き、おかしなところを直します。",
                 "印刷用に PDF・PNG、DAW に持っていくなら MIDI で書き出します。",
-                "ブラウザに保存するか、Google でログインしてクラウドに保存し、コミュニティに公開することもできます。",
+                "Google でログインするとクラウドに保存でき、コミュニティに公開することもできます。",
               ],
             },
           ],

@@ -85,7 +85,7 @@ export const fullLanding: Record<"en" | "ja", LandingCopy> = {
     ],
     cardsTitle: "保存も共有も、そのまま",
     cards: [
-      { title: "ブラウザに保存", body: "ログインしなくても、書いた譜面はブラウザに保存して続きから編集できます。" },
+      { title: "ログインなしで試せる", body: "入力・再生・書き出しはログインなしで使えます。保存したくなったら Google でログインするだけ。" },
       { title: "クラウドに保存", body: "Google でログインすると、譜面をクラウドに保存して別の端末からも開けます。" },
       { title: "コミュニティに公開", body: "譜面を公開すると、ほかのドラマーが見たり、自分のエディタにコピーして練習したりできます。" },
     ],
@@ -151,7 +151,7 @@ export const fullLanding: Record<"en" | "ja", LandingCopy> = {
     ],
     cardsTitle: "Save and share as you go",
     cards: [
-      { title: "Save in your browser", body: "Without signing in, your score is kept in the browser so you can pick up where you left off." },
+      { title: "Try it without signing in", body: "Writing, playback and export work without an account. Sign in with Google when you want to save." },
       { title: "Save to the cloud", body: "Sign in with Google to save scores to the cloud and open them on another device." },
       { title: "Publish to the community", body: "Publish a score so other drummers can view it or copy it into their own editor to practice." },
     ],

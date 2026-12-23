@@ -4,12 +4,12 @@ import { useRouter } from "next/navigation";
 import { parseMidiNotesFromMusicXml } from "@/lib/midi";
 import { localePath } from "@/lib/locales";
 import {
+  EDITOR_HANDOFF_KEY,
   SCORE_DATA_VERSION,
   TICKS_PER_BEAT,
   inferDivision,
 } from "@/lib/scoreData";
 
-const STORAGE_KEY = "drum-score:v1";
 const BEATS_PER_MEASURE = 4;
 const MEASURE_LIMIT = 32;
 
@@ -93,7 +93,7 @@ export default function CopyScoreToEditorButton({ lang, musicXml }: Props) {
         notes: Array.from(normalized.values()),
       };
 
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      window.localStorage.setItem(EDITOR_HANDOFF_KEY, JSON.stringify(payload));
       router.push(localePath(lang, "/editor"));
     } catch (error) {
       console.error("Failed to copy score to editor", error);

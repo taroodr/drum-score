@@ -21,7 +21,7 @@ export const faqContent = {
       {
         question: "Can I save my drum scores?",
         answer:
-          "You can save locally in your browser, and signed-in users can save and load scores from cloud storage.",
+          "Yes. Sign in with Google to save scores to the cloud and open them again from any device with \"Load from Cloud\".",
       },
       {
         question: "How do I change the division of a beat?",
@@ -51,7 +51,7 @@ export const faqContent = {
       {
         question: "Is Drum Score Lab free? Do I need an account?",
         answer:
-          "It is free and runs in the browser with nothing to install. You can write, play back, export and save in your browser without an account. Signing in with Google is only needed for cloud saving and for publishing scores to the community.",
+          "It is free and runs in the browser with nothing to install. You can write, play back and export without an account. Signing in with Google is only needed to save scores (to the cloud) and to publish them to the community.",
       },
       {
         question: "How long can a score be, and what tempos can I use?",
@@ -87,7 +87,7 @@ export const faqContent = {
       {
         question: "譜面データの保存はできますか？",
         answer:
-          "ブラウザのローカル保存に対応しています。ログイン時はクラウド保存と読み込みも使えます。",
+          "はい。Google でログインすると、譜面をクラウドに保存して、「クラウドから読込」でどの端末からでも開けます。",
       },
       {
         question: "拍の分割（8分・3連符・16分など）はどう変えますか？",
@@ -117,7 +117,7 @@ export const faqContent = {
       {
         question: "無料ですか？アカウント登録は必要ですか？",
         answer:
-          "無料で、ブラウザだけで使えます。インストールは不要です。譜面の入力・再生・書き出し・ブラウザへの保存は、ログインしなくても使えます。Google でのログインが必要なのは、クラウド保存とコミュニティへの公開だけです。",
+          "無料で、ブラウザだけで使えます。インストールは不要です。譜面の入力・再生・書き出しは、ログインしなくても使えます。Google でのログインが必要なのは、譜面の保存（クラウド保存）とコミュニティへの公開だけです。",
       },
       {
         question: "何小節まで書けますか？テンポの範囲は？",
