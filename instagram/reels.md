@@ -128,4 +128,4 @@ BPM 85 → 110
 
 ---
 
-音源クレジット（CC BY）：Drum samples from DWSD's Deep House Drum kit (freesound.org, CC BY) via @teropa/drumkit. プロフィールかキャプションのどこかに一度記載しておくと安心です。
+音源：実際の生ドラムの録音（Virtuosity Drums, CC0）です。クレジットの記載は不要です。

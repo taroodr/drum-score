@@ -1,7 +1,15 @@
 "use client";
 
 import { useCallback, useRef, useState, useEffect } from "react";
-import { loadDrumSamples, midiToSampleKey } from "@/lib/drumSamples";
+import {
+  CHOKE_FADE,
+  chokesOpenHat,
+  createDrumBus,
+  createDrummer,
+  loadDrumSamples,
+  midiToVoice,
+  type LoadedSample,
+} from "@/lib/drumSamples";
 import { parseMidiNotesFromMusicXml } from "@/lib/midi";
 import {
   GROOVE_MAX_MS,
@@ -14,12 +22,14 @@ import {
 // Notes are scheduled a little ahead of time instead of all at once, so a
 // change of feel during playback applies to every note not yet scheduled.
 // The lookahead (minus one interval) must exceed the widest gap between two
-// groups' offsets (GROOVE_MAX_MS - GROOVE_MIN_MS = 90 ms), since notes are
-// taken in grid order.
-const LOOKAHEAD_SECONDS = 0.15;
+// groups' offsets (GROOVE_MAX_MS - GROOVE_MIN_MS = 90 ms) plus the lead of a
+// flam's grace note (30 ms), since notes are taken in grid order.
+const LOOKAHEAD_SECONDS = 0.18;
 // Background tabs throttle timers to ~1 s: schedule further ahead there.
 const HIDDEN_LOOKAHEAD_SECONDS = 1.5;
 const SCHEDULER_INTERVAL_MS = 25;
+// Stopping fades the ringing drums out instead of cutting them with a click.
+const STOP_FADE_SECONDS = 0.05;
 
 type TickToPixelFn = (tick: number) => number;
 
@@ -59,9 +69,10 @@ export function useAudioPlayback({
   const [exportStatus, setExportStatus] = useState<{ key: string; detail?: string } | null>(null);
 
   const audioContextRef = useRef<AudioContext | null>(null);
-  const sampleBuffersRef = useRef<Map<string, AudioBuffer> | null>(null);
-  const sampleLoadingRef = useRef<Promise<Map<string, AudioBuffer>> | null>(null);
-  const playbackSourcesRef = useRef<AudioBufferSourceNode[]>([]);
+  const sampleBuffersRef = useRef<Map<string, LoadedSample> | null>(null);
+  const sampleLoadingRef = useRef<Promise<Map<string, LoadedSample>> | null>(null);
+  const playbackSourcesRef = useRef(new Set<AudioBufferSourceNode>());
+  const playbackBusRef = useRef<GainNode | null>(null);
   const playbackTimeoutsRef = useRef<number[]>([]);
   const rafIdRef = useRef(0);
   const schedulerRef = useRef(0);
@@ -140,14 +151,15 @@ export function useAudioPlayback({
 
   const stopPlayback = useCallback(() => {
     stopCursorAnimation();
-    playbackSourcesRef.current.forEach((source) => {
-      try {
-        source.stop();
-      } catch {
-        // ignore
-      }
-    });
-    playbackSourcesRef.current = [];
+    const bus = playbackBusRef.current;
+    if (bus) {
+      const now = bus.context.currentTime;
+      bus.gain.setValueAtTime(1, now);
+      bus.gain.linearRampToValueAtTime(0, now + STOP_FADE_SECONDS);
+      playbackSourcesRef.current.forEach((source) => source.stop(now + STOP_FADE_SECONDS));
+      playbackBusRef.current = null;
+    }
+    playbackSourcesRef.current = new Set();
     window.clearInterval(schedulerRef.current);
     schedulerRef.current = 0;
     playbackTimeoutsRef.current.forEach((timer) => window.clearTimeout(timer));
@@ -176,7 +188,7 @@ export function useAudioPlayback({
       }
 
       setExportStatus({ key: "status.playing.loading" });
-      const buffers = await ensureSamplesLoaded(context);
+      const samples = await ensureSamplesLoaded(context);
 
       // Leave room for notes pushed ahead of the beat (up to GROOVE_MIN_MS).
       const startAt = context.currentTime + 0.05 - GROOVE_MIN_MS / 1000;
@@ -185,6 +197,11 @@ export function useAudioPlayback({
 
       const queue = [...notes].sort((a, b) => a.startTick - b.startTick);
       let next = 0;
+      const bus = createDrumBus(context);
+      playbackBusRef.current = bus;
+      const sources = playbackSourcesRef.current;
+      const drummer = createDrummer();
+      let openHat: { gain: GainNode; level: number; startTime: number }[] = [];
       const scheduleAhead = () => {
         const horizon =
           context.currentTime + (document.hidden ? HIDDEN_LOOKAHEAD_SECONDS : LOOKAHEAD_SECONDS);
@@ -195,20 +212,37 @@ export function useAudioPlayback({
           const gridTime = startAt + note.startTick * secondsPerTick;
           if (gridTime + offset > horizon) break;
           next++;
-          const sampleKey = midiToSampleKey(note.midi);
-          const buffer = sampleKey ? buffers.get(sampleKey) : undefined;
-          if (!buffer) continue;
-          const startTime = Math.max(context.currentTime, gridTime + offset);
-          const endTime = gridTime + note.duration * secondsPerTick + offset;
-          const source = context.createBufferSource();
-          source.buffer = buffer;
-          const gain = context.createGain();
-          const velocityGain = (note.velocity / 100) * 0.9;
-          gain.gain.setValueAtTime(velocityGain, startTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, Math.max(startTime + 0.01, endTime + 0.02));
-          source.connect(gain).connect(context.destination);
-          source.start(startTime);
-          playbackSourcesRef.current.push(source);
+          const voice = midiToVoice(note.midi);
+          if (!voice) continue;
+          const time = gridTime + offset;
+          if (chokesOpenHat(voice)) {
+            // Closing the hi-hat stops an open one that is still ringing.
+            openHat = openHat.filter(({ gain, level, startTime }) => {
+              if (startTime >= time - 0.001) return true;
+              const chokeAt = Math.max(context.currentTime, time);
+              gain.gain.setValueAtTime(level, chokeAt);
+              gain.gain.linearRampToValueAtTime(0, chokeAt + CHOKE_FADE);
+              return false;
+            });
+          }
+          // Every hit rings out naturally: a drum ignores the note's length.
+          for (const hit of drummer(voice, note.type)) {
+            const sample = samples.get(hit.file);
+            if (!sample) continue;
+            const startTime = Math.max(context.currentTime, time + hit.delay);
+            const source = context.createBufferSource();
+            source.buffer = sample.buffer;
+            const gain = context.createGain();
+            gain.gain.value = hit.gain;
+            source.connect(gain).connect(bus);
+            source.onended = () => {
+              sources.delete(source);
+              gain.disconnect();
+            };
+            source.start(startTime, sample.offset);
+            sources.add(source);
+            if (voice === "open-hihat") openHat.push({ gain, level: hit.gain, startTime });
+          }
         }
         if (next >= queue.length) {
           window.clearInterval(schedulerRef.current);
@@ -230,7 +264,6 @@ export function useAudioPlayback({
       const timer = window.setTimeout(() => {
         stopCursorAnimation();
         setExportStatus({ key: "status.playing.finished" });
-        playbackSourcesRef.current = [];
         playbackTimeoutsRef.current = playbackTimeoutsRef.current.filter(
           (id) => id !== timer
         );

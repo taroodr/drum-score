@@ -1,0 +1,326 @@
+{
+  "kick": {
+    "ghost": [
+      {
+        "file": "kick-ghost-1.mp3",
+        "gain": 0.145
+      },
+      {
+        "file": "kick-ghost-2.mp3",
+        "gain": 0.148
+      }
+    ],
+    "normal": [
+      {
+        "file": "kick-normal-1.mp3",
+        "gain": 0.634
+      },
+      {
+        "file": "kick-normal-2.mp3",
+        "gain": 0.631
+      },
+      {
+        "file": "kick-normal-3.mp3",
+        "gain": 0.638
+      }
+    ],
+    "accent": [
+      {
+        "file": "kick-accent-1.mp3",
+        "gain": 1.019
+      },
+      {
+        "file": "kick-accent-2.mp3",
+        "gain": 1.022
+      }
+    ]
+  },
+  "snare": {
+    "ghost": [
+      {
+        "file": "snare-ghost-1.mp3",
+        "gain": 0.165
+      },
+      {
+        "file": "snare-ghost-2.mp3",
+        "gain": 0.167
+      },
+      {
+        "file": "snare-ghost-3.mp3",
+        "gain": 0.162
+      }
+    ],
+    "normal": [
+      {
+        "file": "snare-normal-1.mp3",
+        "gain": 0.75
+      },
+      {
+        "file": "snare-normal-2.mp3",
+        "gain": 0.776
+      },
+      {
+        "file": "snare-normal-3.mp3",
+        "gain": 0.732
+      },
+      {
+        "file": "snare-normal-4.mp3",
+        "gain": 0.692
+      }
+    ],
+    "accent": [
+      {
+        "file": "snare-accent-1.mp3",
+        "gain": 1.211
+      },
+      {
+        "file": "snare-accent-2.mp3",
+        "gain": 1.193
+      }
+    ]
+  },
+  "cross-stick": {
+    "ghost": [
+      {
+        "file": "cross-stick-ghost-1.mp3",
+        "gain": 0.144
+      }
+    ],
+    "normal": [
+      {
+        "file": "cross-stick-normal-1.mp3",
+        "gain": 0.67
+      },
+      {
+        "file": "cross-stick-normal-2.mp3",
+        "gain": 0.705
+      },
+      {
+        "file": "cross-stick-normal-3.mp3",
+        "gain": 0.706
+      }
+    ],
+    "accent": [
+      {
+        "file": "cross-stick-accent-1.mp3",
+        "gain": 1.075
+      }
+    ]
+  },
+  "hihat": {
+    "ghost": [
+      {
+        "file": "hihat-ghost-1.mp3",
+        "gain": 0.164
+      },
+      {
+        "file": "hihat-ghost-2.mp3",
+        "gain": 0.194
+      }
+    ],
+    "normal": [
+      {
+        "file": "hihat-normal-1.mp3",
+        "gain": 0.757
+      },
+      {
+        "file": "hihat-normal-2.mp3",
+        "gain": 0.741
+      },
+      {
+        "file": "hihat-normal-3.mp3",
+        "gain": 0.751
+      },
+      {
+        "file": "hihat-normal-4.mp3",
+        "gain": 0.648
+      }
+    ],
+    "accent": [
+      {
+        "file": "hihat-accent-1.mp3",
+        "gain": 1.01
+      },
+      {
+        "file": "hihat-accent-2.mp3",
+        "gain": 1.093
+      }
+    ]
+  },
+  "open-hihat": {
+    "ghost": [
+      {
+        "file": "open-hihat-ghost-1.mp3",
+        "gain": 0.2
+      }
+    ],
+    "normal": [
+      {
+        "file": "open-hihat-normal-1.mp3",
+        "gain": 0.8
+      },
+      {
+        "file": "open-hihat-normal-2.mp3",
+        "gain": 0.852
+      },
+      {
+        "file": "open-hihat-normal-3.mp3",
+        "gain": 0.86
+      }
+    ],
+    "accent": [
+      {
+        "file": "open-hihat-accent-1.mp3",
+        "gain": 1.09
+      },
+      {
+        "file": "open-hihat-accent-2.mp3",
+        "gain": 0.808
+      }
+    ]
+  },
+  "hh-pedal": {
+    "normal": [
+      {
+        "file": "hh-pedal-normal-1.mp3",
+        "gain": 0.156
+      },
+      {
+        "file": "hh-pedal-normal-2.mp3",
+        "gain": 0.186
+      },
+      {
+        "file": "hh-pedal-normal-3.mp3",
+        "gain": 0.197
+      }
+    ]
+  },
+  "tom1": {
+    "ghost": [
+      {
+        "file": "tom1-ghost-1.mp3",
+        "gain": 0.117
+      }
+    ],
+    "normal": [
+      {
+        "file": "tom1-normal-1.mp3",
+        "gain": 0.507
+      },
+      {
+        "file": "tom1-normal-2.mp3",
+        "gain": 0.507
+      }
+    ],
+    "accent": [
+      {
+        "file": "tom1-accent-1.mp3",
+        "gain": 0.885
+      }
+    ]
+  },
+  "tom2": {
+    "ghost": [
+      {
+        "file": "tom2-ghost-1.mp3",
+        "gain": 0.145
+      }
+    ],
+    "normal": [
+      {
+        "file": "tom2-normal-1.mp3",
+        "gain": 0.6
+      },
+      {
+        "file": "tom2-normal-2.mp3",
+        "gain": 0.826
+      }
+    ],
+    "accent": [
+      {
+        "file": "tom2-accent-1.mp3",
+        "gain": 1.378
+      }
+    ]
+  },
+  "tom3": {
+    "ghost": [
+      {
+        "file": "tom3-ghost-1.mp3",
+        "gain": 0.136
+      }
+    ],
+    "normal": [
+      {
+        "file": "tom3-normal-1.mp3",
+        "gain": 0.59
+      },
+      {
+        "file": "tom3-normal-2.mp3",
+        "gain": 0.654
+      }
+    ],
+    "accent": [
+      {
+        "file": "tom3-accent-1.mp3",
+        "gain": 1.24
+      }
+    ]
+  },
+  "ride": {
+    "ghost": [
+      {
+        "file": "ride-ghost-1.mp3",
+        "gain": 0.258
+      }
+    ],
+    "normal": [
+      {
+        "file": "ride-normal-1.mp3",
+        "gain": 0.909
+      },
+      {
+        "file": "ride-normal-2.mp3",
+        "gain": 0.7
+      },
+      {
+        "file": "ride-normal-3.mp3",
+        "gain": 0.693
+      }
+    ],
+    "accent": [
+      {
+        "file": "ride-accent-1.mp3",
+        "gain": 1.261
+      },
+      {
+        "file": "ride-accent-2.mp3",
+        "gain": 1.439
+      }
+    ]
+  },
+  "crash": {
+    "ghost": [
+      {
+        "file": "crash-ghost-1.mp3",
+        "gain": 0.124
+      }
+    ],
+    "normal": [
+      {
+        "file": "crash-normal-1.mp3",
+        "gain": 0.605
+      },
+      {
+        "file": "crash-normal-2.mp3",
+        "gain": 0.597
+      }
+    ],
+    "accent": [
+      {
+        "file": "crash-accent-1.mp3",
+        "gain": 1.055
+      }
+    ]
+  }
+}
