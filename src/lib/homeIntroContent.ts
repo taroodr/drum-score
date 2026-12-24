@@ -32,7 +32,7 @@ export type LandingCopy = {
 
 const gridImage = { src: "/lp/grid.webp", width: 1290, height: 413 };
 export const notationImage = { src: "/lp/notation.webp", width: 600, height: 200, light: true };
-const controlsImage = { src: "/lp/controls.webp", width: 1568, height: 222 };
+const controlsImage = { src: "/lp/controls-ja.webp", width: 1892, height: 444 };
 /** English UI, for every locale except ja. */
 export const controlsImageEn = { src: "/lp/controls-en.webp", width: 1792, height: 442 };
 
