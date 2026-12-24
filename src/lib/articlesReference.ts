@@ -170,6 +170,10 @@ export const referenceArticles: Article[] = [
           answer: "An x note head normally means a cymbal or hi-hat. An x in the snare space means a cross stick, where the stick is laid across the drum and struck on the rim.",
         },
         {
+          question: "What does a + above a hi-hat note mean?",
+          answer: "It means closed. An open hi-hat is marked with a small o, and a + after it often shows where to close the hi-hat again.",
+        },
+        {
           question: "Is drum notation the same in every book?",
           answer: "No. Snare and bass drum positions are almost always the same, but cymbals and toms can move by a line or space. Check the key at the front of the book or the top of the chart.",
         },
@@ -268,6 +272,10 @@ export const referenceArticles: Article[] = [
           answer: "×の符頭は、ふつうシンバルかハイハットを表します。スネアの位置に×がある場合はクロススティック（スティックを寝かせてリムを叩く奏法）です。",
         },
         {
+          question: "ドラム譜の＋（プラス）は何の記号ですか？",
+          answer: "ハイハットを閉じて叩く「クローズ」の記号です。開いて叩く「オープン」は小さな o で書かれ、o の後の + で閉じる場所を示すことがよくあります。",
+        },
+        {
           question: "ドラム譜の記号はどの楽譜でも同じですか？",
           answer: "スネアとバスドラムの位置はほぼ共通ですが、シンバルやタムの位置は楽譜によって線1つ分ほど違うことがあります。本の最初や譜面の上にある凡例を確認してください。",
         },
@@ -360,9 +368,9 @@ export const referenceArticles: Article[] = [
       ],
     },
     ja: {
-      title: "白紙のドラム譜テンプレート｜無料PDFをA4で印刷",
+      title: "白紙のドラム譜（ドラム用五線譜）｜無料PDFダウンロード",
       description:
-        "印刷してすぐ使える、白紙のドラム譜（ドラム用五線紙）の無料PDFです。打楽器用の記号と、音符の位置がわかる一覧つき。A4・レターサイズ、4小節区切り・小節線なしから選べます。登録は不要です。",
+        "印刷してすぐ使える、白紙のドラム譜（ドラム用五線譜）の無料PDFです。ダウンロードしてA4でそのまま印刷できます。打楽器用の記号と、音符の位置がわかる一覧つき。A4・レターサイズ、4小節区切り・小節線なしから選べます。登録は不要です。",
       intro:
         "手書きでグルーヴを書きとめたり、耳コピをしたり、レッスンで使ったりできる、白紙のドラム譜です。1ページに10段あり、曲名とテンポの記入欄と、どの位置がどの楽器かの一覧が上部に入っています。",
       sections: [
@@ -562,7 +570,7 @@ export const referenceArticles: Article[] = [
       ],
     },
     ja: {
-      title: "ドラムの基本パターン10選｜初心者向けの楽譜つき",
+      title: "ドラムの基本リズムパターン10選｜初心者向け・楽譜つき",
       description:
         "ドラム初心者が最初に覚えたい基本パターン10個を楽譜つきで紹介。8ビート、4つ打ち、ディスコ、16ビート、ハーフタイム、ファンク、シャッフル、ジャズ、ボサノバの叩き方とコツがわかります。",
       intro:
