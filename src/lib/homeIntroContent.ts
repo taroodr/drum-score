@@ -24,15 +24,17 @@ export type LandingCopy = {
   linksTitle: string;
   links: { faq: string; blog: string; community: string };
   guidesTitle: string;
+  heroAlt: string;
+  openEditor: string;
   editorTitle: string;
   editorLead: string;
 };
 
 const gridImage = { src: "/lp/grid.webp", width: 1290, height: 413 };
-const notationImage = { src: "/lp/notation.webp", width: 600, height: 200, light: true };
-const controlsImage = { src: "/lp/controls.webp", width: 1568, height: 222 };
+export const notationImage = { src: "/lp/notation.webp", width: 600, height: 200, light: true };
+export const controlsImage = { src: "/lp/controls.webp", width: 1568, height: 222 };
 
-/** Full landing copy for the locales whose content pages are translated. */
+/** Landing copy for en/ja. The other locales are in landingLocales.ts. */
 export const fullLanding: Record<"en" | "ja", LandingCopy> = {
   ja: {
     badge: "無料のドラム譜エディタ",
@@ -91,6 +93,8 @@ export const fullLanding: Record<"en" | "ja", LandingCopy> = {
       { title: "コミュニティに公開", body: "譜面を公開すると、ほかのドラマーが見たり、自分のエディタにコピーして練習したりできます。" },
     ],
     faqTitle: "よくある質問",
+    heroAlt: "Drum Score Lab のドラム入力グリッド",
+    openEditor: "エディタを全画面で開く",
     guidesTitle: "ドラム譜の書き方・読み方ガイド",
     linksTitle: "もっと知る",
     links: {
@@ -158,6 +162,8 @@ export const fullLanding: Record<"en" | "ja", LandingCopy> = {
       { title: "Publish to the community", body: "Publish a score so other drummers can view it or copy it into their own editor to practice." },
     ],
     faqTitle: "Frequently asked questions",
+    heroAlt: "Drum Score Lab drum input grid",
+    openEditor: "Open the full-screen editor",
     guidesTitle: "Drum notation guides",
     linksTitle: "Learn more",
     links: {
@@ -171,104 +177,3 @@ export const fullLanding: Record<"en" | "ja", LandingCopy> = {
 };
 
 export const heroImage = { ...gridImage };
-
-type ShortCopy = {
-  lead: string;
-  features: [string, string, string, string];
-  community: string;
-  cta: string;
-};
-
-/** Short landing copy for locales where only the editor UI is translated. */
-export const shortLanding: Record<string, ShortCopy> = {
-  nl: {
-    lead: "Drum Score Lab is een gratis drumnoten-editor in je browser. Klik op het raster om noten te plaatsen, speel de groove af en exporteer naar PDF, PNG of MIDI.",
-    features: ["Invoer met klikken op een raster", "Afspelen met drumsamples (30–400 BPM)", "Export naar PDF, PNG en MIDI", "Opslaan in de browser of in de cloud"],
-    community: "Drumpartituren van de community",
-    cta: "Begin met schrijven",
-  },
-  id: {
-    lead: "Drum Score Lab adalah editor notasi drum gratis di browser. Klik grid untuk menaruh not, putar groove-nya, lalu ekspor ke PDF, PNG, atau MIDI.",
-    features: ["Input dengan klik pada grid", "Pemutaran dengan sampel drum (30–400 BPM)", "Ekspor ke PDF, PNG, dan MIDI", "Simpan di browser atau di cloud"],
-    community: "Skor drum dari komunitas",
-    cta: "Mulai menulis",
-  },
-  de: {
-    lead: "Drum Score Lab ist ein kostenloser Schlagzeugnoten-Editor im Browser. Klicke ins Raster, um Noten zu setzen, spiele den Groove ab und exportiere ihn als PDF, PNG oder MIDI.",
-    features: ["Noteneingabe per Klick ins Raster", "Wiedergabe mit Drum-Samples (30–400 BPM)", "Export als PDF, PNG und MIDI", "Speichern im Browser oder in der Cloud"],
-    community: "Schlagzeugnoten der Community",
-    cta: "Jetzt loslegen",
-  },
-  es: {
-    lead: "Drum Score Lab es un editor gratuito de partituras de batería en el navegador. Haz clic en la cuadrícula para colocar notas, reproduce el groove y expórtalo a PDF, PNG o MIDI.",
-    features: ["Entrada de notas con clics en la cuadrícula", "Reproducción con samples de batería (30–400 BPM)", "Exportación a PDF, PNG y MIDI", "Guardado en el navegador o en la nube"],
-    community: "Partituras de batería de la comunidad",
-    cta: "Empezar a escribir",
-  },
-  fr: {
-    lead: "Drum Score Lab est un éditeur gratuit de partitions de batterie dans le navigateur. Cliquez sur la grille pour placer les notes, écoutez le groove et exportez-le en PDF, PNG ou MIDI.",
-    features: ["Saisie des notes par clic sur la grille", "Lecture avec des samples de batterie (30–400 BPM)", "Export en PDF, PNG et MIDI", "Sauvegarde dans le navigateur ou dans le cloud"],
-    community: "Partitions de batterie de la communauté",
-    cta: "Commencer à écrire",
-  },
-  it: {
-    lead: "Drum Score Lab è un editor gratuito di spartiti per batteria nel browser. Clicca sulla griglia per inserire le note, ascolta il groove ed esportalo in PDF, PNG o MIDI.",
-    features: ["Inserimento delle note con un clic sulla griglia", "Riproduzione con campioni di batteria (30–400 BPM)", "Esportazione in PDF, PNG e MIDI", "Salvataggio nel browser o nel cloud"],
-    community: "Spartiti per batteria della community",
-    cta: "Inizia a scrivere",
-  },
-  pl: {
-    lead: "Drum Score Lab to darmowy edytor nut perkusyjnych w przeglądarce. Klikaj w siatkę, aby wstawiać nuty, odtwarzaj groove i eksportuj go do PDF, PNG lub MIDI.",
-    features: ["Wprowadzanie nut kliknięciem w siatkę", "Odtwarzanie z próbkami perkusji (30–400 BPM)", "Eksport do PDF, PNG i MIDI", "Zapis w przeglądarce lub w chmurze"],
-    community: "Nuty perkusyjne społeczności",
-    cta: "Zacznij pisać",
-  },
-  pt: {
-    lead: "O Drum Score Lab é um editor gratuito de partituras de bateria no navegador. Clique na grade para inserir notas, ouça o groove e exporte para PDF, PNG ou MIDI.",
-    features: ["Entrada de notas com cliques na grade", "Reprodução com samples de bateria (30–400 BPM)", "Exportação para PDF, PNG e MIDI", "Salvamento no navegador ou na nuvem"],
-    community: "Partituras de bateria da comunidade",
-    cta: "Começar a escrever",
-  },
-  vi: {
-    lead: "Drum Score Lab là trình soạn nhạc trống miễn phí chạy trên trình duyệt. Nhấp vào lưới để đặt nốt, nghe lại groove và xuất ra PDF, PNG hoặc MIDI.",
-    features: ["Nhập nốt bằng cách nhấp vào lưới", "Phát lại bằng mẫu âm trống (30–400 BPM)", "Xuất ra PDF, PNG và MIDI", "Lưu trên trình duyệt hoặc trên đám mây"],
-    community: "Bản nhạc trống của cộng đồng",
-    cta: "Bắt đầu soạn",
-  },
-  tr: {
-    lead: "Drum Score Lab, tarayıcıda çalışan ücretsiz bir davul notası editörüdür. Notaları yerleştirmek için ızgaraya tıklayın, ritmi dinleyin ve PDF, PNG veya MIDI olarak dışa aktarın.",
-    features: ["Izgaraya tıklayarak nota girişi", "Davul örnekleriyle çalma (30–400 BPM)", "PDF, PNG ve MIDI olarak dışa aktarma", "Tarayıcıda veya bulutta kaydetme"],
-    community: "Topluluğun davul notaları",
-    cta: "Yazmaya başla",
-  },
-  ru: {
-    lead: "Drum Score Lab — бесплатный редактор барабанных нот прямо в браузере. Кликайте по сетке, чтобы расставить ноты, прослушайте грув и экспортируйте его в PDF, PNG или MIDI.",
-    features: ["Ввод нот кликом по сетке", "Воспроизведение с барабанными сэмплами (30–400 BPM)", "Экспорт в PDF, PNG и MIDI", "Сохранение в браузере или в облаке"],
-    community: "Барабанные партии сообщества",
-    cta: "Начать писать",
-  },
-  ar: {
-    lead: "Drum Score Lab محرر مجاني لنوتة الطبول يعمل في المتصفح. انقر على الشبكة لوضع النوتات، واستمع إلى الإيقاع، ثم صدّره بصيغة PDF أو PNG أو MIDI.",
-    features: ["إدخال النوتات بالنقر على الشبكة", "تشغيل بعينات صوت الطبول (30–400 BPM)", "تصدير إلى PDF وPNG وMIDI", "الحفظ في المتصفح أو في السحابة"],
-    community: "نوتات الطبول من المجتمع",
-    cta: "ابدأ الكتابة",
-  },
-  th: {
-    lead: "Drum Score Lab เป็นโปรแกรมเขียนโน้ตกลองฟรีที่ใช้งานบนเบราว์เซอร์ คลิกบนตารางเพื่อวางโน้ต ฟังจังหวะที่เล่นออกมา แล้วส่งออกเป็น PDF, PNG หรือ MIDI",
-    features: ["ป้อนโน้ตด้วยการคลิกบนตาราง", "เล่นด้วยเสียงกลองตัวอย่าง (30–400 BPM)", "ส่งออกเป็น PDF, PNG และ MIDI", "บันทึกในเบราว์เซอร์หรือบนคลาวด์"],
-    community: "โน้ตกลองจากชุมชน",
-    cta: "เริ่มเขียนโน้ต",
-  },
-  zh: {
-    lead: "Drum Score Lab 是一款在浏览器中使用的免费鼓谱编辑器。点击网格放置音符，播放试听节奏，并导出为 PDF、PNG 或 MIDI。",
-    features: ["点击网格输入音符", "使用鼓采样播放（30–400 BPM）", "导出为 PDF、PNG 和 MIDI", "保存到浏览器或云端"],
-    community: "社区分享的鼓谱",
-    cta: "开始写谱",
-  },
-  ko: {
-    lead: "Drum Score Lab은 브라우저에서 쓰는 무료 드럼 악보 편집기입니다. 그리드를 클릭해 음표를 놓고, 그루브를 재생해 듣고, PDF·PNG·MIDI로 내보낼 수 있습니다.",
-    features: ["그리드를 클릭해 음표 입력", "드럼 샘플로 재생 (30–400 BPM)", "PDF, PNG, MIDI로 내보내기", "브라우저 또는 클라우드에 저장"],
-    community: "커뮤니티 드럼 악보",
-    cta: "작성 시작하기",
-  },
-};
