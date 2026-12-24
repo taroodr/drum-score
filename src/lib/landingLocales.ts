@@ -5,7 +5,7 @@
 // them say that they are in English.
 
 import type { FaqItem } from "@/lib/content";
-import { controlsImage, notationImage, type LandingCopy } from "@/lib/homeIntroContent";
+import { controlsImageEn, notationImage, type LandingCopy } from "@/lib/homeIntroContent";
 
 type Pair = [string, string];
 
@@ -28,7 +28,7 @@ export type LocaleLanding = LandingCopy & {
 const cards = (pairs: Pair[]) => pairs.map(([title, body]) => ({ title, body }));
 
 function build({ meta, steps, input, editing, faqs, ...copy }: Source): LocaleLanding {
-  const feature = ([badge, title, body, bullets, alt]: Source["input"], image: typeof notationImage | typeof controlsImage) => ({
+  const feature = ([badge, title, body, bullets, alt]: Source["input"], image: typeof notationImage | typeof controlsImageEn) => ({
     badge,
     title,
     body,
@@ -39,7 +39,7 @@ function build({ meta, steps, input, editing, faqs, ...copy }: Source): LocaleLa
     ...copy,
     meta: { title: meta[0], description: meta[1] },
     steps: cards(steps),
-    features: [feature(input, notationImage), feature(editing, controlsImage)],
+    features: [feature(input, notationImage), feature(editing, controlsImageEn)],
     cards: cards(copy.cards),
     faqs: faqs.map(([question, answer]) => ({ question, answer })),
   };

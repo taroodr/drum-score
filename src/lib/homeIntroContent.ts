@@ -32,7 +32,9 @@ export type LandingCopy = {
 
 const gridImage = { src: "/lp/grid.webp", width: 1290, height: 413 };
 export const notationImage = { src: "/lp/notation.webp", width: 600, height: 200, light: true };
-export const controlsImage = { src: "/lp/controls.webp", width: 1568, height: 222 };
+const controlsImage = { src: "/lp/controls.webp", width: 1568, height: 222 };
+/** English UI, for every locale except ja. */
+export const controlsImageEn = { src: "/lp/controls-en.webp", width: 1792, height: 442 };
 
 /** Landing copy for en/ja. The other locales are in landingLocales.ts. */
 export const fullLanding: Record<"en" | "ja", LandingCopy> = {
@@ -152,7 +154,7 @@ export const fullLanding: Record<"en" | "ja", LandingCopy> = {
           "Zoom in to read dense 16ths and triplets",
           "Pick PDF, PNG or MIDI from the export menu",
         ],
-        image: { ...controlsImage, alt: "Toolbar with playback, BPM, measures, save, export, note type, samples and zoom" },
+        image: { ...controlsImageEn, alt: "Toolbar with playback, BPM, measures, save, export, note type, samples and zoom" },
       },
     ],
     cardsTitle: "Save and share as you go",
