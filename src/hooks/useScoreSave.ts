@@ -8,6 +8,7 @@ import { saveScore, type CloudScore, type SavedGrid as CloudSavedGrid } from "@/
 import type { NoteType } from "@/components/DrumGrid";
 import {
   EDITOR_HANDOFF_KEY,
+  type HandoffCloudScore,
   LEGACY_LOCAL_SAVE_KEY,
   SCORE_DATA_VERSION,
   upgradeSavedGrid,
@@ -190,7 +191,9 @@ export function useScoreSave({
       return;
     }
     try {
-      const parsed = upgradeSavedGrid(JSON.parse(raw) as SavedScoreData) as SavedGrid;
+      const json = JSON.parse(raw) as SavedScoreData & { cloudScore?: HandoffCloudScore };
+      const fromCloud = handoff && json.cloudScore?.id ? json.cloudScore : null;
+      const parsed = upgradeSavedGrid(json) as SavedGrid;
       if (
         typeof parsed.version !== "number" ||
         parsed.version < 1 ||
@@ -221,6 +224,12 @@ export function useScoreSave({
       setMeasures(safeMeasures);
       setSubdivisionsByBeat(safeSubdivisionsByBeat);
       setNotes(shouldSeedDefault ? createDefaultNotes(safeMeasures) : filtered);
+      if (fromCloud) {
+        setCurrentScoreId(fromCloud.id);
+        setScoreTitle(fromCloud.title);
+        setLastSavedAt({ key: "status.cloud.loaded", detail: fromCloud.title });
+        return;
+      }
       setLastSavedAt({
         key: shouldSeedDefault
           ? "status.loaded.default"

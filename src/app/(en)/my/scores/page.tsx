@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function MyScoresPage() {
   return (
-    <main className="legal-page content-page">
+    <main className="legal-page content-page community-page">
       <h1>My Cloud Scores</h1>
       <p className="legal-intro">
         View your saved scores, publication status, and public URLs.

@@ -13,6 +13,9 @@ export const SCORE_DATA_VERSION = 9;
  * community page). The editor loads it once and removes it.
  */
 export const EDITOR_HANDOFF_KEY = "drum-score:handoff";
+
+/** Optional field of the handoff: the cloud score it came from, so saving overwrites it. */
+export type HandoffCloudScore = { id: string; title: string };
 /**
  * Where the old "save in browser" feature kept a score. Saving is cloud-only
  * now: the editor still opens a score found here, and removes it after the

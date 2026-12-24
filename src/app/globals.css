@@ -3556,3 +3556,58 @@ a.feed-name:hover {
 [data-theme="light"] .groove-panel-actions {
   border-top-color: var(--paper-edge);
 }
+
+/* ===== My scores (same feed as Community, without the avatar column) ===== */
+.feed-item.feed-item-plain {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.my-score-status {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  border: 1px solid var(--paper-edge);
+}
+
+.my-score-status.is-public {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.feed-title-button,
+.feed-score-button,
+.feed-open-button {
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.feed-title-button {
+  color: var(--ink);
+}
+
+.feed-title-button:hover {
+  text-decoration: underline;
+}
+
+.feed-score.feed-score-button {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid var(--paper-edge);
+}
+
+.feed-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.feed-open.feed-open-sub {
+  color: var(--muted);
+  font-weight: 500;
+}

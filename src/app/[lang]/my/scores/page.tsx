@@ -28,7 +28,7 @@ export default async function MyScoresPage({ params }: PageProps) {
   const isJa = resolved.lang === "ja";
 
   return (
-    <main className="legal-page content-page">
+    <main className="legal-page content-page community-page">
       <h1>{isJa ? "マイクラウド譜面" : "My Cloud Scores"}</h1>
       <p className="legal-intro">
         {isJa

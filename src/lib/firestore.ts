@@ -808,9 +808,9 @@ export async function listMyScoresPaginated(
   if (!scoresRef) return { items: [], nextCursor: null };
 
   try {
-    const baseQuery = query(scoresRef, orderBy("updatedAt", "desc"));
-    const baseSnap = await getDocs(baseQuery);
-    const cursorDoc = await resolveCursorDoc(baseSnap.docs, cursor);
+    // Only the cursor document is read, not the whole collection.
+    const cursorSnap = cursor ? await getDoc(doc(scoresRef, cursor)) : null;
+    const cursorDoc = cursorSnap?.exists() ? cursorSnap : null;
     const pagedQuery = cursorDoc
       ? query(scoresRef, orderBy("updatedAt", "desc"), startAfter(cursorDoc), limit(pageSize))
       : query(scoresRef, orderBy("updatedAt", "desc"), limit(pageSize));
