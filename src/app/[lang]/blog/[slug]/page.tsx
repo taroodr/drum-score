@@ -19,9 +19,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const article = getArticleBySlug(resolved.slug);
   if (!article) return {};
   const copy = resolved.lang === "ja" ? article.ja : article.en;
+  const { title, description } = copy;
   return {
-    title: copy.title,
-    description: copy.description,
+    title,
+    description,
+    openGraph: { type: "article", title, description, images: ["/ogp.png"] },
+    twitter: { card: "summary_large_image", title, description, images: ["/ogp.png"] },
     ...pageSeo(resolved.lang, `/blog/${resolved.slug}`),
   };
 }

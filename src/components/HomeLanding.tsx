@@ -3,11 +3,21 @@ import Link from "next/link";
 import DrumGrid from "@/components/DrumGridClient";
 import JsonLd from "@/components/JsonLd";
 import TrackedLink from "@/components/TrackedLink";
+import { getArticleBySlug } from "@/lib/articles";
 import { faqContent } from "@/lib/content";
 import { fullLanding, heroImage, shortLanding } from "@/lib/homeIntroContent";
 import { translate, type Locale } from "@/lib/i18n";
 import { localePath } from "@/lib/locales";
 import { faqPage } from "@/lib/structuredData";
+
+// Guides linked from the home page.
+const GUIDE_SLUGS = [
+  "how-to-write-drum-sheet-music",
+  "drum-notation-reading",
+  "drum-notation-symbols",
+  "basic-drum-beats",
+  "blank-drum-sheet-music",
+];
 
 // Landing page with the editor embedded at the bottom. Everything above the editor
 // is server-rendered, so crawlers and AI see real text even though the editor
@@ -116,6 +126,20 @@ export default function HomeLanding({ lang }: { lang: string }) {
                 </div>
               ))}
             </div>
+          </section>
+
+          <section className="lp-section lp-narrow">
+            <h2 className="lp-h2">{copy.guidesTitle}</h2>
+            <ul className="lp-guides">
+              {GUIDE_SLUGS.map((slug) => {
+                const guide = getArticleBySlug(slug)?.[lang as "en" | "ja"];
+                return guide ? (
+                  <li key={slug}>
+                    <Link href={localePath(lang, `/blog/${slug}`)}>{guide.title}</Link>
+                  </li>
+                ) : null;
+              })}
+            </ul>
           </section>
 
           <section className="lp-section lp-narrow">

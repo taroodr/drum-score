@@ -6,8 +6,8 @@ import CommunityFeed from "@/components/CommunityFeed";
 import TagNav from "@/components/TagNav";
 
 export const metadata: Metadata = {
-  title: "Community Drum Scores | Drum Score Lab",
-  description: "Browse public drum scores shared by all users.",
+  title: "Free Drum Sheet Music by Drummers | Drum Score Lab",
+  description: "Free drum sheet music shared by drummers: grooves, fills and practice patterns. Open any score to play it back, edit it and export it as PDF or MIDI.",
   ...pageSeo("en", "/community/scores"),
 };
 
@@ -16,7 +16,7 @@ export default async function CommunityScoresPage() {
 
   return (
     <main className="legal-page content-page community-page">
-      <h1>Community Scores</h1>
+      <h1>Free drum sheet music from the community</h1>
       <p className="legal-intro">Publicly shared scores from all users.</p>
       <TagNav lang="en" />
       <CommunityFeed

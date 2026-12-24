@@ -10,7 +10,7 @@ import { SCORE_DATA_VERSION, TICKS_PER_BEAT, type Division } from "@/lib/scoreDa
 
 const BEATS = 4;
 
-export type Voice = "hihat" | "open-hihat" | "snare" | "kick" | "crash" | "ride" | "tom1" | "tom2" | "tom3" | "hh-pedal";
+export type Voice = "hihat" | "open-hihat" | "snare" | "cross-stick" | "kick" | "crash" | "ride" | "tom1" | "tom2" | "tom3" | "hh-pedal";
 export type NoteKind = "normal" | "ghost" | "accent" | "flam";
 
 export type MeasureSpec = {
