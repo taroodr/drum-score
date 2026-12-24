@@ -49,7 +49,7 @@ export const posts: Post[] = [
       },
       { kind: "image", heading: ["① クリックで音符を置く"], src: "lp/grid.webp", note: ["ハイハット・スネア・キックなどの", "マス目をクリックするだけ"] },
       { kind: "image", heading: ["② そのまま譜面になる"], src: "lp/notation.webp", note: ["入力した内容が", "リアルタイムでドラム譜に変わります"] },
-      { kind: "image", heading: ["③ 再生して書き出す"], src: "lp/controls.webp", note: ["BPMを変えて再生", "PDF・PNG・MIDIで保存"] },
+      { kind: "image", heading: ["③ 再生して書き出す"], src: "lp/controls-ja.webp", note: ["BPMを変えて再生", "PDF・PNG・MIDIで保存"] },
     ],
     caption: `はじめまして、Drum Score Lab です🥁
 
@@ -230,7 +230,7 @@ STEP 2：2拍目と4拍目の裏、2か所で開く
     slides: [
       { kind: "cover", eyebrow: "使い方", title: ["ドラム譜を", "3ステップで", "作る方法"], subtitle: ["スマホでもパソコンでもOK"] },
       { kind: "image", heading: ["① マス目をクリック"], src: "lp/grid.webp", note: ["横がタイミング、縦が楽器", "1拍の分割（16分・3連など）も選べます"] },
-      { kind: "image", heading: ["② ▶ で再生して確認"], src: "lp/controls.webp", note: ["BPMを変えてゆっくり再生", "ゴースト・アクセントも切り替え可能"] },
+      { kind: "image", heading: ["② ▶ で再生して確認"], src: "lp/controls-ja.webp", note: ["BPMを変えてゆっくり再生", "ゴースト・アクセントも切り替え可能"] },
       { kind: "image", heading: ["③ 書き出し・保存"], src: "lp/notation.webp", note: ["PDF・PNG・MIDIで書き出し", "Googleログインでクラウド保存"] },
     ],
     caption: `【使い方】ドラム譜は3ステップで作れます📝

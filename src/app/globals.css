@@ -2562,7 +2562,7 @@ a.score-action {
 }
 
 .lp-h2-left {
-  text-align: left;
+  text-align: start;
   font-size: clamp(24px, 3vw, 34px);
 }
 
@@ -2574,8 +2574,8 @@ a.score-action {
 }
 
 .lp-left {
-  margin-left: 0;
-  text-align: left;
+  margin-inline-start: 0;
+  text-align: start;
 }
 
 .lp-definition {
@@ -2593,7 +2593,7 @@ a.score-action {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  text-align: left;
+  text-align: start;
 }
 
 .lp-cards-4 {
@@ -2657,14 +2657,14 @@ a.score-action {
 
 .lp-bullets li {
   position: relative;
-  padding-left: 20px;
+  padding-inline-start: 20px;
   line-height: 1.7;
 }
 
 .lp-bullets li::before {
   content: "";
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 0.62em;
   width: 8px;
   height: 8px;
@@ -2689,7 +2689,7 @@ a.score-action {
   margin: 32px 0 0;
   display: grid;
   gap: 12px;
-  text-align: left;
+  text-align: start;
 }
 
 .lp-faq {

@@ -26,7 +26,7 @@ export const faqContent = {
       {
         question: "Can I save my drum scores?",
         answer:
-          "Yes. Sign in with Google to save scores to the cloud and open them again from any device with \"Load from Cloud\".",
+          "Yes. Sign in with Google to save scores to the cloud and open them again from any device with the \"Open\" button.",
       },
       {
         question: "How do I change the division of a beat?",
@@ -66,12 +66,12 @@ export const faqContent = {
       {
         question: "How do I publish a score to the community?",
         answer:
-          "Sign in, save the score to the cloud, then open \"Load from Cloud\" and press the lock icon (🔒) next to that score to make it public; it turns into a globe (🌍). You can also choose whether your author name is shown. Public scores appear on the Community page, and you can make them private again at any time.",
+          "Press \"Save…\", sign in with Google if asked, and choose \"Public\" in the save window. For a score you have already saved, press \"Open\" and then \"Make public\" next to it. You can also choose whether your author name is shown. Public scores appear on the Community page, and you can make them private again at any time.",
       },
       {
         question: "Can I edit a score someone else published?",
         answer:
-          "Yes. Press \"Edit This Score\" on its community page to copy it into your editor. This replaces what is in your editor and its browser save, so save your own work first if you want to keep it.",
+          "Yes. Press \"Edit This Score\" on its community page to copy it into your editor. This replaces what is in your editor, so save your own work first if you want to keep it. Scores saved to the cloud are not affected.",
       },
     ] as FaqItem[],
   },
@@ -97,7 +97,7 @@ export const faqContent = {
       {
         question: "譜面データの保存はできますか？",
         answer:
-          "はい。Google でログインすると、譜面をクラウドに保存して、「クラウドから読込」でどの端末からでも開けます。",
+          "はい。Google でログインすると、譜面をクラウドに保存して、「開く」ボタンでどの端末からでも開けます。",
       },
       {
         question: "拍の分割（8分・3連符・16分など）はどう変えますか？",
@@ -137,12 +137,12 @@ export const faqContent = {
       {
         question: "譜面をコミュニティに公開するには？",
         answer:
-          "ログインして譜面をクラウドに保存し、「クラウドから読込」の一覧で、その譜面の横にある鍵のアイコン（🔒）を押すと公開されます（地球のアイコン 🌍 に変わります）。作者名を表示するかどうかも選べます。公開した譜面はコミュニティのページに載り、いつでも非公開に戻せます。",
+          "「保存…」を押し（ログインしていなければ Google でログインします）、保存画面で「公開」を選んで保存します。保存済みの譜面は、「開く」の一覧で「公開する」を押すと公開できます。作者名を表示するかどうかも選べます。公開した譜面はコミュニティのページに載り、いつでも非公開に戻せます。",
       },
       {
         question: "ほかの人が公開した譜面を編集できますか？",
         answer:
-          "できます。公開ページの「この譜面を編集する」を押すと、自分のエディタにコピーされます。このとき、エディタの内容とブラウザへの保存は置き換わるので、残したい譜面は先に保存しておいてください。",
+          "できます。公開ページの「この譜面を編集する」を押すと、自分のエディタにコピーされます。このとき、エディタの内容は置き換わるので、残したい譜面は先に保存しておいてください。クラウドに保存済みの譜面には影響しません。",
       },
     ] as FaqItem[],
   },
