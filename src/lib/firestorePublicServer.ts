@@ -1,4 +1,5 @@
 import type { SavedGrid, PublicScore } from "@/lib/firestore";
+import { sanitizeTags } from "@/lib/tags";
 
 type FirestoreValue =
   | { nullValue: null }
@@ -84,6 +85,7 @@ function toPublicScore(doc: FirestoreDocument): PublicScore {
       typeof parsed.authorAvatarUrlSnapshot === "string"
         ? parsed.authorAvatarUrlSnapshot
         : null,
+    tags: sanitizeTags(parsed.tags),
     createdAt: parseDate(parsed.createdAt, parseDate(doc.createTime)),
     updatedAt: parseDate(parsed.updatedAt, parseDate(doc.updateTime)),
     publishedAt: parseDate(parsed.publishedAt, parseDate(doc.createTime)),
@@ -158,4 +160,44 @@ export async function listPublicScoresForSitemap(limitCount = 200) {
   }
 
   return collected;
+}
+
+type RunQueryRow = { document?: FirestoreDocument };
+
+/**
+ * Public scores with a tag, newest first. Uses a plain array-contains filter
+ * (no composite index needed) and sorts here; enough for a tag page.
+ */
+export async function listPublicScoresByTagServer(tag: string, limitCount = 200): Promise<PublicScore[]> {
+  const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+  if (!projectId) return [];
+  const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents:runQuery`;
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: "publicScores" }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: "tags" },
+              op: "ARRAY_CONTAINS",
+              value: { stringValue: tag },
+            },
+          },
+          limit: limitCount,
+        },
+      }),
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) return [];
+    const rows = (await res.json()) as RunQueryRow[];
+    return rows
+      .filter((row): row is { document: FirestoreDocument } => Boolean(row.document))
+      .map((row) => toPublicScore(row.document))
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+  } catch {
+    return [];
+  }
 }

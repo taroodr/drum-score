@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { isOfficialOwner, officialBadgeLabel } from "@/lib/official";
 import JsonLd from "@/components/JsonLd";
+import TagChips from "@/components/TagChips";
 import { scoreSchema, breadcrumbList } from "@/lib/structuredData";
 import { notFound } from "next/navigation";
 import { localePath, pageSeo, isContentLocale } from "@/lib/locales";
@@ -82,6 +83,7 @@ export default async function CommunityScoreDetailPage({ params }: PageProps) {
             dateModified: score.updatedAt,
             authorName: score.authorNameVisible ? score.authorDisplayNameSnapshot ?? undefined : undefined,
             authorUsername: score.authorNameVisible ? score.authorUsernameSnapshot ?? undefined : undefined,
+            tags: score.tags,
           }),
           breadcrumbList([
             { name: "Drum Score Lab", path: localePath(seoLang) },
@@ -91,6 +93,7 @@ export default async function CommunityScoreDetailPage({ params }: PageProps) {
         ]}
       />
       <h1>{score.title}</h1>
+      <TagChips tags={score.tags} lang={resolved.lang} className="score-page-tags" />
       <p className="legal-updated">
         {isJa ? "更新日" : "Updated"}: {score.updatedAt.toLocaleDateString()}
       </p>

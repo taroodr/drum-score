@@ -230,3 +230,34 @@ export function measuresScoreData(measures: readonly MeasureSpec[]) {
 export function workoutScoreData(workout: Workout) {
   return measuresScoreData(workout.measures);
 }
+
+// Tags for each official drill (see lib/tags.ts). The level tag comes from `level`.
+const WORKOUT_TAGS: Record<string, string[]> = {
+  "kick-drill-01": ["rock", "8beat"],
+  "kick-drill-02": ["rock", "8beat"],
+  "kick-drill-03": ["rock", "8beat"],
+  "kick-drill-04": ["rock", "8beat", "16beat"],
+  "kick-drill-05": ["rock", "8beat", "16beat"],
+  "kick-drill-06": ["rock", "16beat"],
+  "kick-drill-07": ["rock", "16beat"],
+  "kick-drill-08": ["rock", "16beat"],
+  "kick-drill-09": ["rock", "16beat"],
+  "kick-drill-10": ["16beat"],
+  "kick-drill-11": ["shuffle"],
+  "kick-drill-12": ["shuffle"],
+  "kick-drill-13": ["16beat", "shuffle"],
+  "kick-drill-14": ["16beat"],
+  "kick-drill-15": ["16beat"],
+  "hihat-drill-01": ["16beat"],
+  "hihat-drill-02": ["8beat", "open-hihat"],
+  "hihat-drill-03": ["16beat"],
+  "hihat-drill-04": ["shuffle"],
+  "hihat-drill-05": ["16beat"],
+};
+
+const LEVEL_TAG = { 1: "beginner", 2: "intermediate", 3: "advanced" } as const;
+
+export const workoutTags = (workout: Workout): string[] => [
+  ...(WORKOUT_TAGS[workout.slug] ?? []),
+  LEVEL_TAG[workout.level],
+];

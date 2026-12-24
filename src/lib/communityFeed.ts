@@ -38,6 +38,7 @@ export type CommunityFeedItem = {
   updatedAt: string;
   totalMeasures: number;
   beatsPerMeasure: number;
+  tags: string[];
   preview: FeedPreview;
 };
 
@@ -85,6 +86,7 @@ export function toFeedItem(score: PublicScore): CommunityFeedItem {
     updatedAt: score.updatedAt.toISOString(),
     totalMeasures,
     beatsPerMeasure: beats,
+    tags: score.tags ?? [],
     preview: buildPreview(score.data as SavedScoreData),
   };
 }

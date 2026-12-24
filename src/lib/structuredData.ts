@@ -1,3 +1,4 @@
+import { getTag, tagLabel } from "@/lib/tags";
 import { SITE_URL, SOCIAL_PROFILES } from "@/lib/site";
 import { localePath } from "@/lib/locales";
 
@@ -120,7 +121,10 @@ export function scoreSchema(opts: {
   dateModified: Date;
   authorName?: string;
   authorUsername?: string;
+  tags?: string[];
 }) {
+  const tags = opts.tags ?? [];
+  const genres = tags.filter((id) => getTag(id)?.group === "genre").map((id) => tagLabel(id, "en"));
   return {
     "@context": "https://schema.org",
     "@type": "MusicComposition",
@@ -128,7 +132,8 @@ export function scoreSchema(opts: {
     description: opts.description,
     url: absoluteUrl(opts.path),
     dateModified: opts.dateModified.toISOString(),
-    genre: "Drum notation",
+    genre: genres.length ? genres : "Drum notation",
+    ...(tags.length ? { keywords: tags.map((id) => tagLabel(id, "en")).join(", ") } : {}),
     ...(opts.authorName
       ? {
           author: {

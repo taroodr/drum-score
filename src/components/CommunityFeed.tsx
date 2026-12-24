@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ScorePreview from "@/components/ScorePreview";
+import TagChips from "@/components/TagChips";
 import { localePath } from "@/lib/locales";
 import { officialBadgeLabel } from "@/lib/official";
 import type { CommunityFeedItem } from "@/lib/communityFeed";
@@ -147,6 +148,7 @@ export default function CommunityFeed({ lang, initialItems, initialNextPageToken
                 <h2 className="feed-title">
                   <Link href={href}>{item.title}</Link>
                 </h2>
+                <TagChips tags={item.tags ?? []} lang={lang} className="feed-tags" />
                 <Link href={href} className="feed-score" tabIndex={-1}>
                   <ScorePreview id={item.id} preview={item.preview} label={text.preview(item.title)} />
                 </Link>

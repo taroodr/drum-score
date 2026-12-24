@@ -5,7 +5,7 @@ import { useAuth } from "@/components/AuthProvider";
 import VerovioViewer from "@/components/VerovioViewer";
 import { buildMusicXml } from "@/lib/musicXml";
 import { TICKS_PER_BEAT } from "@/lib/scoreData";
-import { workouts, workoutScoreData, type Workout } from "@/lib/workouts";
+import { workouts, workoutScoreData, workoutTags, type Workout } from "@/lib/workouts";
 import {
   getMyPublicProfile,
   listScores,
@@ -85,7 +85,9 @@ export default function SeedWorkouts() {
       const id = await saveScore(
         user.uid,
         workout.title,
-        workoutScoreData(workout) as SavedGrid
+        workoutScoreData(workout) as SavedGrid,
+        undefined,
+        workoutTags(workout)
       );
       if (!id) {
         setLog((prev) => [...prev, `✗ ${workout.title}: 保存に失敗しました`]);
@@ -105,6 +107,21 @@ export default function SeedWorkouts() {
       ]);
     }
     setExistingTitles(posted);
+    setRunning(false);
+  };
+
+  // Add / refresh the tags of drills that were posted before tags existed.
+  const retag = async () => {
+    if (!user || !ready) return;
+    setRunning(true);
+    const scores = await listScores(user.uid);
+    for (const workout of workouts) {
+      const score = scores.find((item) => item.title === workout.title);
+      if (!score) continue;
+      const tags = workoutTags(workout);
+      const id = await saveScore(user.uid, score.title, score.data, score.id, tags);
+      setLog((prev) => [...prev, id ? `🏷 ${workout.title}: ${tags.join(", ")}` : `✗ ${workout.title}: タグの更新に失敗しました`]);
+    }
     setRunning(false);
   };
 
@@ -168,6 +185,9 @@ export default function SeedWorkouts() {
       <div className="button-row" style={{ marginTop: 16 }}>
         <button type="button" onClick={run} disabled={!ready || running || pending === 0}>
           {running ? "投稿中…" : `選択した ${pending} 曲をクラウドに保存して公開`}
+        </button>
+        <button type="button" className="ghost" onClick={retag} disabled={!ready || running}>
+          投稿済みの公式譜面にタグを付ける
         </button>
       </div>
 

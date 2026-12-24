@@ -21,6 +21,7 @@ export type HandoffCloudScore = {
   isPublic?: boolean;
   publicId?: string | null;
   authorNameVisible?: boolean;
+  tags?: string[];
 };
 /**
  * Where the old "save in browser" feature kept a score. Saving is cloud-only

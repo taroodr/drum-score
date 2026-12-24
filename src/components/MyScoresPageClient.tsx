@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import ScorePreview from "@/components/ScorePreview";
+import TagChips from "@/components/TagChips";
 import { buildPreview } from "@/lib/communityFeed";
 import { localePath } from "@/lib/locales";
 import { listMyScoresPaginated, type CloudScore } from "@/lib/firestore";
@@ -124,6 +125,7 @@ export default function MyScoresPageClient({ lang, pageSize = 20 }: Props) {
         isPublic: score.isPublic,
         publicId: score.publicId,
         authorNameVisible: score.authorNameVisible,
+        tags: score.tags,
       };
       window.localStorage.setItem(
         EDITOR_HANDOFF_KEY,
@@ -186,6 +188,7 @@ export default function MyScoresPageClient({ lang, pageSize = 20 }: Props) {
                     {score.title}
                   </button>
                 </h2>
+                <TagChips tags={score.tags ?? []} lang={lang} className="feed-tags" />
                 <button
                   type="button"
                   className="feed-score feed-score-button"

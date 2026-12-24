@@ -18,6 +18,7 @@ import {
   type QueryDocumentSnapshot,
   type DocumentData,
 } from "firebase/firestore";
+import { sanitizeTags } from "@/lib/tags";
 import { getFirebaseDb } from "./firebaseDb";
 import { isPublicUsername, normalizeUsername } from "./username";
 
@@ -40,6 +41,7 @@ export type CloudScore = {
   publicId: string | null;
   authorNameVisible: boolean;
   authorDisplayNameSnapshot: string | null;
+  tags: string[];
   publishedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -55,6 +57,7 @@ export type PublicScore = {
   authorDisplayNameSnapshot: string | null;
   authorUsernameSnapshot: string | null;
   authorAvatarUrlSnapshot: string | null;
+  tags: string[];
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date;
@@ -100,6 +103,7 @@ type FirestoreScore = {
   authorDisplayNameSnapshot?: string | null;
   authorUsernameSnapshot?: string | null;
   authorAvatarUrlSnapshot?: string | null;
+  tags?: string[];
   publishedAt?: Timestamp | null;
   createdAt: Timestamp;
   updatedAt: Timestamp;
@@ -114,6 +118,7 @@ type FirestorePublicScore = {
   authorDisplayNameSnapshot?: string | null;
   authorUsernameSnapshot?: string | null;
   authorAvatarUrlSnapshot?: string | null;
+  tags?: string[];
   createdAt: Timestamp;
   updatedAt: Timestamp;
   publishedAt: Timestamp;
@@ -227,6 +232,7 @@ function toCloudScore(docId: string, data: FirestoreScore): CloudScore {
     publicId: data.publicId ?? null,
     authorNameVisible: !!data.authorNameVisible,
     authorDisplayNameSnapshot: data.authorDisplayNameSnapshot ?? null,
+    tags: sanitizeTags(data.tags),
     publishedAt: toDate(data.publishedAt),
     createdAt: data.createdAt?.toDate() || new Date(),
     updatedAt: data.updatedAt?.toDate() || new Date(),
@@ -244,6 +250,7 @@ function toPublicScore(docId: string, data: FirestorePublicScore): PublicScore {
     authorDisplayNameSnapshot: data.authorDisplayNameSnapshot ?? null,
     authorUsernameSnapshot: data.authorUsernameSnapshot ?? null,
     authorAvatarUrlSnapshot: data.authorAvatarUrlSnapshot ?? null,
+    tags: sanitizeTags(data.tags),
     createdAt: data.createdAt?.toDate() || new Date(),
     updatedAt: data.updatedAt?.toDate() || new Date(),
     publishedAt: data.publishedAt?.toDate() || new Date(),
@@ -258,14 +265,20 @@ async function resolveCursorDoc(
   return docs.find((item) => item.id === cursor) ?? null;
 }
 
+/**
+ * Create or update a score. `tags` is optional: left out, an existing score
+ * keeps its tags. A public score's public copy is updated too.
+ */
 export async function saveScore(
   userId: string,
   title: string,
   data: SavedGrid,
-  scoreId?: string
+  scoreId?: string,
+  tags?: string[]
 ): Promise<string | null> {
   const scoresRef = getScoresCollection(userId);
   if (!scoresRef) return null;
+  const cleanTags = tags === undefined ? undefined : sanitizeTags(tags);
 
   try {
     if (scoreId) {
@@ -278,6 +291,7 @@ export async function saveScore(
       await updateDoc(docRef, {
         title,
         data,
+        ...(cleanTags ? { tags: cleanTags } : {}),
         updatedAt: serverTimestamp(),
       });
 
@@ -293,6 +307,7 @@ export async function saveScore(
               scoreId,
               title,
               data,
+              tags: cleanTags ?? sanitizeTags(existing.tags),
               authorNameVisible: !!existing.authorNameVisible,
               authorDisplayNameSnapshot:
                 existing.authorDisplayNameSnapshot ?? null,
@@ -309,6 +324,7 @@ export async function saveScore(
       const docRef = await addDoc(scoresRef, {
         title,
         data,
+        tags: cleanTags ?? [],
         isPublic: false,
         publicId: null,
         authorNameVisible: false,
@@ -425,6 +441,7 @@ export async function duplicateScore(
     const newDocRef = await addDoc(scoresRef, {
       title: newTitle,
       data: originalData.data,
+      tags: sanitizeTags(originalData.tags),
       isPublic: false,
       publicId: null,
       authorNameVisible: false,
@@ -442,6 +459,7 @@ export async function duplicateScore(
       publicId: null,
       authorNameVisible: false,
       authorDisplayNameSnapshot: null,
+      tags: sanitizeTags(originalData.tags),
       publishedAt: null,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -518,6 +536,7 @@ export async function setScoreVisibility(
           scoreId,
           title: scoreData.title,
           data: scoreData.data,
+          tags: sanitizeTags(scoreData.tags),
           authorNameVisible: options.authorNameVisible,
           authorDisplayNameSnapshot,
           authorUsernameSnapshot,

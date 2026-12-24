@@ -1,4 +1,5 @@
 import { instrumentByRow } from "@/lib/drumKit";
+import { tagLabel } from "@/lib/tags";
 
 type ScoreLike = {
   title: string;
@@ -9,6 +10,7 @@ type ScoreLike = {
   };
   authorNameVisible: boolean;
   authorDisplayNameSnapshot: string | null;
+  tags?: string[];
 };
 
 const jaInstrumentNames: Record<string, string> = {
@@ -63,9 +65,11 @@ export function scoreDescriptionText(score: ScoreLike, lang: string): string {
   if (lang === "ja") {
     const by = f.author ? `${f.author} が公開した` : "";
     const inst = f.instruments.length ? `${f.instruments.join("・")}を使用。` : "";
-    return `「${score.title}」は${by}${f.timeSignature}拍子・${f.measures}小節のドラム譜です。${inst}Drum Score Lab のエディタで開いて再生・編集できます。`;
+    const tags = score.tags?.length ? `タグ：${score.tags.map((id) => tagLabel(id, "ja")).join("・")}。` : "";
+    return `「${score.title}」は${by}${f.timeSignature}拍子・${f.measures}小節のドラム譜です。${tags}${inst}Drum Score Lab のエディタで開いて再生・編集できます。`;
   }
   const by = f.author ? ` by ${f.author}` : "";
+  const tags = score.tags?.length ? ` Tags: ${score.tags.map((id) => tagLabel(id, "en")).join(", ")}.` : "";
   const inst = f.instruments.length ? ` Uses ${f.instruments.join(", ")}.` : "";
-  return `"${score.title}" is a ${f.measures}-measure drum score in ${f.timeSignature}${by}.${inst} Open it in the Drum Score Lab editor to play it back and edit it.`;
+  return `"${score.title}" is a ${f.measures}-measure drum score in ${f.timeSignature}${by}.${tags}${inst} Open it in the Drum Score Lab editor to play it back and edit it.`;
 }

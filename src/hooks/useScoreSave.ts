@@ -12,6 +12,7 @@ import {
   type SavedGrid as CloudSavedGrid,
 } from "@/lib/firestore";
 import type { NoteType } from "@/components/DrumGrid";
+import { sanitizeTags } from "@/lib/tags";
 import {
   EDITOR_HANDOFF_KEY,
   type HandoffCloudScore,
@@ -69,6 +70,7 @@ export type CurrentScore = {
   isPublic: boolean;
   publicId: string | null;
   authorNameVisible: boolean;
+  tags: string[];
 };
 
 export type SaveDetails = {
@@ -77,6 +79,7 @@ export type SaveDetails = {
   title: string;
   isPublic: boolean;
   authorNameVisible: boolean;
+  tags: string[];
 };
 
 interface UseScoreSaveReturn {
@@ -197,14 +200,14 @@ export function useScoreSave({
   }, [user, currentScore, buildSavePayload, markSaved]);
 
   const saveWithDetails = useCallback(
-    async ({ mode, title: rawTitle, isPublic, authorNameVisible }: SaveDetails) => {
+    async ({ mode, title: rawTitle, isPublic, authorNameVisible, tags }: SaveDetails) => {
       if (!user) return false;
       const title = rawTitle.trim() || t("cloud.untitled");
       const targetId = mode === "details" ? currentScore?.id : undefined;
       setIsSaving(true);
       try {
         const payload = buildSavePayload();
-        const id = await saveScore(user.uid, title, payload as CloudSavedGrid, targetId);
+        const id = await saveScore(user.uid, title, payload as CloudSavedGrid, targetId, tags);
         if (!id) {
           setLastSavedAt({ key: "status.cloud.saveFailed" });
           return false;
@@ -227,13 +230,14 @@ export function useScoreSave({
             setLastSavedAt({ key: "status.cloud.visibilityFailed" });
           }
         }
-        track("save_cloud", { measures: payload.measures, mode, public: publicNow });
+        track("save_cloud", { measures: payload.measures, mode, public: publicNow, tags: tags.length });
         setCurrentScore({
           id,
           title,
           isPublic: publicNow,
           publicId: publicNow ? createPublicId(user.uid, id) : null,
           authorNameVisible: authorNow,
+          tags: sanitizeTags(tags),
         });
         markSaved();
         if (publicNow === isPublic) {
@@ -305,6 +309,7 @@ export function useScoreSave({
       isPublic: score.isPublic,
       publicId: score.publicId,
       authorNameVisible: score.authorNameVisible,
+      tags: score.tags ?? [],
     });
     resetBaselineRef.current = true;
     setLoadTick((n) => n + 1);
@@ -375,6 +380,7 @@ export function useScoreSave({
           isPublic: !!fromCloud.isPublic,
           publicId: fromCloud.publicId ?? null,
           authorNameVisible: !!fromCloud.authorNameVisible,
+          tags: sanitizeTags(fromCloud.tags),
         });
         setLastSavedAt({ key: "status.cloud.loaded", detail: fromCloud.title });
         return;

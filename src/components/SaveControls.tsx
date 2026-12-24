@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { localePath } from "@/lib/locales";
 import type { CurrentScore, SaveDetails } from "@/hooks/useScoreSave";
+import { MAX_TAGS, TAGS, TAG_GROUPS, sanitizeTags, tagLabel } from "@/lib/tags";
 
 type DialogMode = SaveDetails["mode"];
 
@@ -220,6 +221,8 @@ function SaveDialog({ mode, currentScore, isSaving, onCancel, onSubmit }: Dialog
   const [authorNameVisible, setAuthorNameVisible] = useState(
     editingDetails && currentScore.isPublic ? currentScore.authorNameVisible : true
   );
+  // A copy keeps the original's tags; a new score starts with none.
+  const [tags, setTags] = useState<string[]>(() => (currentScore && mode !== "new" ? currentScore.tags : []));
 
   const heading =
     mode === "copy" ? t("cloud.saveAsTitle") : mode === "details" ? t("cloud.detailsTitle") : t("cloud.saveTitle");
@@ -243,7 +246,7 @@ function SaveDialog({ mode, currentScore, isSaving, onCancel, onSubmit }: Dialog
           className="modal-body"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!isSaving) onSubmit({ mode, title, isPublic, authorNameVisible });
+            if (!isSaving) onSubmit({ mode, title, isPublic, authorNameVisible, tags });
           }}
         >
           <label className="save-dialog-label">
@@ -287,6 +290,8 @@ function SaveDialog({ mode, currentScore, isSaving, onCancel, onSubmit }: Dialog
             )}
           </fieldset>
 
+          <TagPicker value={tags} onChange={setTags} />
+
           <div className="save-dialog-actions">
             <button type="submit" disabled={isSaving}>
               {isSaving ? t("cloud.saving") : t("cloud.save")}
@@ -298,5 +303,45 @@ function SaveDialog({ mode, currentScore, isSaving, onCancel, onSubmit }: Dialog
         </form>
       </div>
     </div>
+  );
+}
+
+/** Pick up to MAX_TAGS tags from the fixed vocabulary, grouped by kind. */
+function TagPicker({ value, onChange }: { value: string[]; onChange: (tags: string[]) => void }) {
+  const { t, locale } = useLanguage();
+  const selected = new Set(value);
+  const full = value.length >= MAX_TAGS;
+  const toggle = (id: string) => {
+    if (selected.has(id)) onChange(value.filter((tag) => tag !== id));
+    else if (!full) onChange(sanitizeTags([...value, id]));
+  };
+  return (
+    <fieldset className="save-tags">
+      <legend>
+        {t("cloud.tags")} <small>{t("cloud.tagsHint", { value: String(MAX_TAGS) })}</small>
+      </legend>
+      {TAG_GROUPS.map((group) => (
+        <div key={group} className="save-tag-group">
+          <span className="save-tag-group-label">{t(`tags.group.${group}`)}</span>
+          <div className="save-tag-chips">
+            {TAGS.filter((tag) => tag.group === group).map((tag) => {
+              const on = selected.has(tag.id);
+              return (
+                <button
+                  key={tag.id}
+                  type="button"
+                  className={`tag-chip ${on ? "is-on" : ""}`}
+                  aria-pressed={on}
+                  disabled={!on && full}
+                  onClick={() => toggle(tag.id)}
+                >
+                  {tagLabel(tag.id, locale)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </fieldset>
   );
 }

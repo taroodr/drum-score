@@ -4,6 +4,7 @@ import { supportedLocales, contentLocales, localePath } from "@/lib/locales";
 import { listPublicScoresForSitemap } from "@/lib/firestorePublicServer";
 import { listPublicProfilesForSitemap } from "@/lib/publicProfilesServer";
 import { SITE_URL } from "@/lib/site";
+import { MIN_INDEXABLE_TAG_SCORES } from "@/lib/tags";
 
 export const dynamic = "force-static";
 
@@ -12,6 +13,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [];
   const publicScores = await listPublicScoresForSitemap(300);
   const publicProfiles = await listPublicProfilesForSitemap(300);
+  const tagCounts = new Map<string, number>();
+  publicScores.forEach((score) =>
+    score.tags.forEach((tag) => tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1))
+  );
 
   // The editor home is translated into every locale.
   supportedLocales.forEach((lang) => {
@@ -50,6 +55,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         lastModified: new Date(article.updatedAt),
         changeFrequency: "monthly",
         priority: 0.8,
+      });
+    });
+
+    tagCounts.forEach((count, tag) => {
+      if (count < MIN_INDEXABLE_TAG_SCORES) return;
+      entries.push({
+        url: `${base}${localePath(lang, `/community/tags/${tag}`)}`,
+        changeFrequency: "weekly",
+        priority: 0.6,
       });
     });
 
