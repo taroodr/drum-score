@@ -15,7 +15,7 @@
 
 - **日本語フォント**：macOS では「Hiragino Sans」、Linux では「Noto Sans CJK JP」（`apt install fonts-noto-cjk`）を使います
 - **ffmpeg**（リールのみ）：`brew install ffmpeg` / `apt install ffmpeg`。PATH にないときは `FFMPEG_PATH` で場所を指定します
-- `npm install` 済みであること（sharp・verovio・@teropa/drumkit を使います）
+- `npm install` 済みであること（sharp・verovio を使います）
 
 ## スマホから作る（GitHub Actions）
 
@@ -122,7 +122,7 @@ REEL=r07 npm run instagram:reels     # slug が r07 で始まるものだけ
 
 - 映像：フレームごとに SVG を組み立て、sharp でラスタライズして、ffmpeg の stdin に生の RGBA を流します。同じ見た目のフレームはキャッシュします
 - 音符を光らせる処理：Verovio の `renderToTimemap()` で各音符が鳴り始める位置と ID を取り、`#id{fill:…}` の CSS で色を変えます。Verovio の SVG は `#id` セレクタで線に色を付けているので、埋め込むときにルートの `id` を消さないこと（消すと五線と符尾が描かれなくなります）
-- 音：`@teropa/drumkit` の mp3 を ffmpeg でデコードし、Node でミックスして WAV にします。ゴースト 0.3、通常 0.75、アクセント 1.0 の音量で、フラムは 30ms 前に装飾音を入れます。オープンハイハットは次のハイハットの音でミュートします
+- 音：エディタの再生と同じ生ドラムの録音（`public/drums/`）を ffmpeg でデコードし、Node でステレオにミックスして WAV にします。ゴースト・通常・アクセントは、それぞれの強さで叩いた録音を使い分けます。同じ音の連打では、毎回違うテイクを選びます。フラムは 30ms 前に装飾音を入れます。オープンハイハットは次のハイハットの音でミュートします（`src/lib/drumSamples.ts`）
 - レイアウト：グリッドの右端は x=930 までです。リールの「いいね」などのボタンと重ならないようにしています。下部のキャプション領域（y > 1600）にも重要な要素は置きません
 
 ## カルーセル画像の作り方
@@ -140,4 +140,4 @@ REEL=r07 npm run instagram:reels     # slug が r07 で始まるものだけ
 
 - **譜面の内容**：既存の曲のドラム譜は載せないでください（著作権）。オリジナルの練習フレーズか、ジャンルの定番パターンだけにします
 - **説明文の正確さ**：説明は実際の描画に合わせます。例：このサイトの譜面は符尾がすべて上向きなので、「上が手、下が足」とは書かない。ゴーストは（ ）付き、オープンハイハットは ○ 付きです
-- **音源のクレジット**：ドラム音源の一部は CC BY です（DWSD's Deep House Drum kit, freesound.org, via @teropa/drumkit）。プロフィールかキャプションのどこかに一度記載してください
+- **音源のクレジット**：現在の音源（Virtuosity Drums）は CC0 なので、記載は不要です。以前の音源（DWSD's Deep House Drum kit, freesound.org, CC BY, via @teropa/drumkit）で作って投稿済みの動画には、引き続き記載が必要です

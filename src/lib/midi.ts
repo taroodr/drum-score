@@ -1,3 +1,5 @@
+import type { NoteType } from "@/lib/musicXml";
+
 type MidiEvent = {
   time: number;
   sort: number;
@@ -54,7 +56,7 @@ export type ParsedMidiNote = {
   startTick: number;
   duration: number;
   midi: number;
-  velocity: number;
+  type: NoteType;
 };
 
 export const parseMidiNotesFromMusicXml = (
@@ -72,6 +74,8 @@ export const parseMidiNotesFromMusicXml = (
 
   let currentTick = 0;
   let pendingAdvance = 0;
+  // Instruments with a grace note in front of the next note: a flam.
+  const graceMidis = new Set<number>();
 
   const measures = Array.from(doc.querySelectorAll("part > measure"));
   measures.forEach((measure) => {
@@ -94,15 +98,21 @@ export const parseMidiNotesFromMusicXml = (
       const midi = instrumentId ? midiMap.get(instrumentId) : undefined;
       if (!midi) return;
 
-      // Check for dynamics (ghost notes have pp)
-      const hasDynamics = Boolean(note.querySelector("dynamics pp"));
-      const velocity = hasDynamics ? 40 : 100;
+      if (note.querySelector("grace")) {
+        graceMidis.add(midi);
+        return;
+      }
+
+      let type: NoteType = "normal";
+      if (graceMidis.delete(midi)) type = "flam";
+      else if (note.querySelector("articulations > accent")) type = "accent";
+      else if (note.querySelector('notehead[parentheses="yes"]')) type = "ghost";
 
       notes.push({
         startTick: currentTick,
         duration,
         midi,
-        velocity,
+        type,
       });
     });
 

@@ -9,7 +9,7 @@
 // .github/workflows/instagram-media.yml). Notation is drawn
 // with the blog's Verovio setup; the notes light up as they sound (Verovio's
 // timemap gives each note's onset). Audio is mixed from the same drum samples
-// the editor plays (@teropa/drumkit).
+// the editor plays (public/drums), in stereo.
 
 import { spawn, execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -19,12 +19,14 @@ import createVerovioModule from "verovio/wasm";
 import { VerovioToolkit } from "verovio/esm";
 import { buildPreview } from "@/lib/communityFeed";
 import { drumKit } from "@/lib/drumKit";
+import { attackFrame, CHOKE_FADE, chokesOpenHat, createDrummer, DRUM_SAMPLE_DIR } from "@/lib/drumSamples";
 import {
   GROOVE_PRESETS,
   grooveGroupOfInstrument,
   grooveOffsetSeconds,
   type GrooveOffsets,
 } from "@/lib/groove";
+import type { NoteType } from "@/lib/musicXml";
 import { PREVIEW_VEROVIO_OPTIONS, previewMusicXml } from "@/lib/previewRender";
 import { TICKS_PER_BEAT, type SavedScoreData } from "@/lib/scoreData";
 import { measuresScoreData, type MeasureSpec } from "@/lib/workouts";
@@ -85,7 +87,7 @@ function gridMark(cx: number, cy: number, cell: number) {
 
 // ---------- music model ----------
 
-type Hit = { voice: string; row: number; q: number; durQ: number; type: string };
+type Hit = { voice: string; row: number; q: number; durQ: number; type: NoteType };
 
 const voiceOfRow = new Map(drumKit.map((i) => [i.gridRow, i]));
 
@@ -257,47 +259,55 @@ ${text(["プロフィールのリンクから", "無料・登録なしで使え�
 
 // ---------- audio ----------
 
-const sampleOf: Record<string, string> = {
-  crash: "crash", ride: "ride", "open-hihat": "hatOpen", hihat: "hatClosed", "hh-pedal": "hatClosed",
-  tom1: "tomHigh", tom2: "tomMid", tom3: "tomLow", snare: "snare", "cross-stick": "snare", kick: "kick",
-};
-const sampleCache = new Map<string, Float32Array>();
+type Stereo = { left: Float32Array; right: Float32Array; offset: number };
+const sampleCache = new Map<string, Stereo>();
 function sample(name: string) {
   let s = sampleCache.get(name);
   if (!s) {
-    const file = path.join(root, "node_modules", "@teropa", "drumkit", "dist", "assets", `${name}.mp3`);
-    const raw = execFileSync(FFMPEG, ["-v", "quiet", "-i", file, "-f", "f32le", "-ac", "1", "-ar", String(RATE), "-"], { maxBuffer: 1 << 28 });
-    s = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4);
+    const file = path.join(root, "public", DRUM_SAMPLE_DIR, name);
+    const raw = execFileSync(FFMPEG, ["-v", "quiet", "-i", file, "-f", "f32le", "-ac", "2", "-ar", String(RATE), "-"], { maxBuffer: 1 << 28 });
+    const pcm = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+    const left = pcm.filter((_, i) => i % 2 === 0);
+    const right = pcm.filter((_, i) => i % 2 === 1);
+    s = { left, right, offset: attackFrame(left, RATE) };
     sampleCache.set(name, s);
   }
   return s;
 }
-const gainOf = (type: string) => (type === "ghost" ? 0.3 : type === "accent" ? 1 : 0.75);
 
-type Event = { t: number; voice: string; type: string };
+/** Seeded random numbers (mulberry32), so a reel always renders the same. */
+function seeded(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+type Event = { t: number; voice: string; type: NoteType };
 
 function mix(events: Event[], seconds: number) {
-  const out = new Float32Array(Math.ceil(seconds * RATE));
-  const hatVoices = new Set(["hihat", "open-hihat", "hh-pedal"]);
+  const frames = Math.ceil(seconds * RATE);
+  const out = new Float32Array(frames * 2);
+  const drummer = createDrummer(seeded(1));
   const sorted = [...events].sort((a, b) => a.t - b.t);
   sorted.forEach((e, i) => {
-    const add = (t: number, gain: number) => {
-      const s = sample(sampleOf[e.voice] ?? "snare");
-      let end = s.length;
-      if (e.voice === "open-hihat") {
-        // Choke the open hat at the next hi-hat note, like a closing pedal.
-        const next = sorted.slice(i + 1).find((n) => hatVoices.has(n.voice));
-        if (next) end = Math.min(end, Math.round((next.t - t) * RATE));
-      }
+    // Choke the open hat at the next hi-hat note, like a closing pedal.
+    const choke = e.voice === "open-hihat" ? sorted.slice(i + 1).find((n) => chokesOpenHat(n.voice) && n.t > e.t + 0.001) : undefined;
+    for (const hit of drummer(e.voice, e.type)) {
+      const s = sample(hit.file);
+      const t = e.t + hit.delay;
       const start = Math.round(t * RATE);
-      const fade = Math.round(0.02 * RATE);
-      for (let k = 0; k < end && start + k < out.length; k++) {
-        const env = e.voice === "open-hihat" && end < s.length && k > end - fade ? (end - k) / fade : 1;
-        out[start + k] += s[k] * gain * env;
+      const chokeFrom = choke ? Math.round((choke.t - t) * RATE) : Infinity;
+      const fade = CHOKE_FADE * RATE;
+      const end = Math.min(s.left.length - s.offset, frames - start, chokeFrom + fade);
+      for (let k = Math.max(0, -start); k < end; k++) {
+        const g = hit.gain * (k > chokeFrom ? 1 - (k - chokeFrom) / fade : 1);
+        out[(start + k) * 2] += s.left[s.offset + k] * g;
+        out[(start + k) * 2 + 1] += s.right[s.offset + k] * g;
       }
-    };
-    if (e.type === "flam") add(e.t - 0.03, 0.4);
-    add(e.t, gainOf(e.type));
+    }
   });
   let peak = 0;
   for (const v of out) peak = Math.max(peak, Math.abs(v));
@@ -310,10 +320,10 @@ function mix(events: Event[], seconds: number) {
   header.write("WAVEfmt ", 8);
   header.writeUInt32LE(16, 16);
   header.writeUInt16LE(1, 20);
-  header.writeUInt16LE(1, 22);
+  header.writeUInt16LE(2, 22); // stereo
   header.writeUInt32LE(RATE, 24);
-  header.writeUInt32LE(RATE * 2, 28);
-  header.writeUInt16LE(2, 32);
+  header.writeUInt32LE(RATE * 4, 28);
+  header.writeUInt16LE(4, 32);
   header.writeUInt16LE(16, 34);
   header.write("data", 36);
   header.writeUInt32LE(pcm.length, 40);
@@ -589,7 +599,7 @@ for (const reel of reels) {
 notes.push(
   "---",
   "",
-  "音源クレジット（CC BY）：Drum samples from DWSD's Deep House Drum kit (freesound.org, CC BY) via @teropa/drumkit. プロフィールかキャプションのどこかに一度記載しておくと安心です。",
+  "音源：実際の生ドラムの録音（Virtuosity Drums, CC0）です。クレジットの記載は不要です。",
   ""
 );
 writeFileSync(path.join(root, "instagram", "reels.md"), notes.join("\n"));
