@@ -12,13 +12,17 @@ import { MIN_INDEXABLE_TAG_SCORES, TAGS, getTag, tagDescription, tagLabel } from
 
 /** Blog articles that explain a tag, linked from its page. */
 const TAG_ARTICLES: Record<string, string[]> = {
-  "8beat": ["8beat-practice"],
-  "16beat": ["16beat-basics"],
+  "8beat": ["8beat-practice", "basic-drum-beats"],
+  "16beat": ["16beat-basics", "basic-drum-beats"],
   fill: ["drum-fill-basics"],
-  shuffle: ["shuffle-triplet-groove"],
+  shuffle: ["shuffle-triplet-groove", "basic-drum-beats"],
+  "half-time": ["basic-drum-beats"],
+  funk: ["basic-drum-beats", "16beat-basics"],
+  jazz: ["basic-drum-beats", "shuffle-triplet-groove"],
+  "bossa-nova": ["basic-drum-beats"],
   "open-hihat": ["16beat-basics"],
   "ghost-notes": ["16beat-basics"],
-  beginner: ["8beat-practice", "drum-notation-reading", "how-to-write-drum-sheet-music"],
+  beginner: ["basic-drum-beats", "8beat-practice", "drum-notation-reading", "how-to-write-drum-sheet-music"],
   rock: ["8beat-practice", "kick-drum-practice"],
 };
 

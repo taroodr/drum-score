@@ -16,9 +16,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params;
   const article = getArticleBySlug(slug);
   if (!article) return {};
+  const { title, description } = article.en;
   return {
-    title: article.en.title,
-    description: article.en.description,
+    title,
+    description,
+    openGraph: { type: "article", title, description, images: ["/ogp.png"] },
+    twitter: { card: "summary_large_image", title, description, images: ["/ogp.png"] },
     ...pageSeo("en", `/blog/${slug}`),
   };
 }

@@ -31,7 +31,7 @@ const labels = {
   },
 };
 
-function Block({ block, article }: { block: ArticleBlock; article: Article }) {
+function Block({ block, article, lang }: { block: ArticleBlock; article: Article; lang: "en" | "ja" }) {
   switch (block.type) {
     case "p":
       return <p>{block.text}</p>;
@@ -53,6 +53,34 @@ function Block({ block, article }: { block: ArticleBlock; article: Article }) {
       );
     case "tip":
       return <p className="article-tip">{block.text}</p>;
+    case "link":
+      return (
+        <p className="article-link">
+          <Link href={localePath(lang, `/blog/${block.slug}`)}>{block.text} →</Link>
+        </p>
+      );
+    case "download":
+      return (
+        <div className="article-download">
+          <ul>
+            {block.files.map((file) => (
+              <li key={file.href}>
+                <a href={file.href} download>
+                  {file.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={block.preview.src}
+            width={block.preview.width}
+            height={block.preview.height}
+            alt={block.preview.alt}
+            decoding="async"
+          />
+        </div>
+      );
     case "score": {
       // Pre-rendered by scripts/render-article-scores.ts (npm run blog:scores).
       const key = `${article.slug}-${block.example}`;
@@ -86,7 +114,9 @@ export default async function ArticleView({ article, lang }: { article: Article;
   const text = labels[lang];
   const path = localePath(lang, `/blog/${article.slug}`);
   const drills = await getOfficialScoreLinks(article.relatedDrills);
-  const others = blogArticles.filter((item) => item.slug !== article.slug).slice(0, 3);
+  // The next three articles in the list, wrapping around, so every article gets linked.
+  const index = blogArticles.findIndex((item) => item.slug === article.slug);
+  const others = [1, 2, 3].map((step) => blogArticles[(index + step) % blogArticles.length]);
 
   return (
     <main className="legal-page content-page article-page">
@@ -121,7 +151,7 @@ export default async function ArticleView({ article, lang }: { article: Article;
         <section key={section.heading} className="legal-section">
           <h2>{section.heading}</h2>
           {section.blocks.map((block, index) => (
-            <Block key={index} block={block} article={article} />
+            <Block key={index} block={block} article={article} lang={lang} />
           ))}
         </section>
       ))}

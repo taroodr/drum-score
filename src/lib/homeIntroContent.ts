@@ -23,6 +23,7 @@ export type LandingCopy = {
   faqTitle: string;
   linksTitle: string;
   links: { faq: string; blog: string; community: string };
+  guidesTitle: string;
   editorTitle: string;
   editorLead: string;
 };
@@ -35,7 +36,7 @@ const controlsImage = { src: "/lp/controls.webp", width: 1568, height: 222 };
 export const fullLanding: Record<"en" | "ja", LandingCopy> = {
   ja: {
     badge: "無料のドラム譜エディタ",
-    titleLines: ["ドラム譜を、", "ブラウザだけで。"],
+    titleLines: ["ドラム譜作成を、", "ブラウザだけで。"],
     lead:
       "グリッドをクリックすると五線譜ができあがり、その場で音を鳴らして確かめられます。できた譜面は PDF・PNG・MIDI に書き出して、練習にもバンドでの共有にも。",
     definition:
@@ -90,6 +91,7 @@ export const fullLanding: Record<"en" | "ja", LandingCopy> = {
       { title: "コミュニティに公開", body: "譜面を公開すると、ほかのドラマーが見たり、自分のエディタにコピーして練習したりできます。" },
     ],
     faqTitle: "よくある質問",
+    guidesTitle: "ドラム譜の書き方・読み方ガイド",
     linksTitle: "もっと知る",
     links: {
       faq: "よくある質問をすべて見る",
@@ -101,11 +103,11 @@ export const fullLanding: Record<"en" | "ja", LandingCopy> = {
   },
   en: {
     badge: "Free drum notation editor",
-    titleLines: ["Drum notation,", "right in your browser."],
+    titleLines: ["Make drum sheet music,", "right in your browser."],
     lead:
       "Click the grid and the staff writes itself. Play it back on the spot, then export the score as PDF, PNG or MIDI for practice or for your band.",
     definition:
-      "Drum Score Lab is a free, browser-based drum notation editor. No install and no account are needed to start writing.",
+      "Drum Score Lab is a free online drum sheet music maker and drum notation editor. No install and no account are needed to start writing.",
     ctaPrimary: "Start writing",
     ctaSecondary: "Browse community scores",
     ctaNote: "No install · No sign-up · Free",
@@ -156,6 +158,7 @@ export const fullLanding: Record<"en" | "ja", LandingCopy> = {
       { title: "Publish to the community", body: "Publish a score so other drummers can view it or copy it into their own editor to practice." },
     ],
     faqTitle: "Frequently asked questions",
+    guidesTitle: "Drum notation guides",
     linksTitle: "Learn more",
     links: {
       faq: "All FAQ",

@@ -94,9 +94,9 @@ const localeMetadata: Record<string, { title: string; description: string }> = {
       "สร้างโน้ตกลองฟรี คลิกเพื่อป้อนข้อมูล เล่นย้อนกลับ และส่งออกเป็น PDF หรือ MIDI",
   },
   ja: {
-    title: "ドラム譜作成 | 無料ドラム譜エディタ - Drum Score Lab",
+    title: "ドラム譜作成が無料｜ブラウザで書けるエディタ - Drum Score Lab",
     description:
-      "無料でドラム譜を作成・再生・PDF/MIDI書き出しできるドラム譜作成ツール。クリック入力で楽譜作成が可能。",
+      "ドラム譜をブラウザで無料作成。マスをクリックするだけで五線譜になり、音で確認してPDF・画像・MIDIに書き出せます。インストールも登録も不要のドラム譜作成ツールです。",
   },
   zh: {
     title: "鼓谱编辑器 | 免费鼓谱制作工具 - Drum Score Lab",
@@ -110,9 +110,9 @@ const localeMetadata: Record<string, { title: string; description: string }> = {
 };
 
 const defaultMeta = {
-  title: "Drum Notation Editor | Free Drum Score Builder - Drum Score Lab",
+  title: "Free Online Drum Sheet Music Maker & Editor - Drum Score Lab",
   description:
-    "Create drum notation for free. Click to input, play back, and export to PDF or MIDI.",
+    "Make drum sheet music online for free. Click a grid to write drum notation, play it back, and export PDF, PNG or MIDI. No install, no sign-up.",
 };
 
 export async function generateStaticParams() {

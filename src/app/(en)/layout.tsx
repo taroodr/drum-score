@@ -17,21 +17,21 @@ const defaultDescription =
   "Drum Score Lab is a free online drum notation editor: click to place notes, play them back, and export PDF, PNG or MIDI.";
 
 export const metadata: Metadata = {
-  title: "Drum Notation Editor | Free Drum Score Builder - Drum Score Lab",
+  title: "Free Online Drum Sheet Music Maker & Editor - Drum Score Lab",
   description:
-    "Create drum notation for free. Click to input, play back, and export to PDF or MIDI.",
+    "Make drum sheet music online for free. Click a grid to write drum notation, play it back, and export PDF, PNG or MIDI. No install, no sign-up.",
   metadataBase: new URL(SITE_URL),
   openGraph: {
-    title: "Drum Notation Editor | Free Drum Score Builder - Drum Score Lab",
+    title: "Free Online Drum Sheet Music Maker & Editor - Drum Score Lab",
     description:
-      "Create drum notation for free. Click to input, play back, and export to PDF or MIDI.",
+      "Make drum sheet music online for free. Click a grid to write drum notation, play it back, and export PDF, PNG or MIDI. No install, no sign-up.",
     images: ["/ogp.png"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Drum Notation Editor | Free Drum Score Builder - Drum Score Lab",
+    title: "Free Online Drum Sheet Music Maker & Editor - Drum Score Lab",
     description:
-      "Create drum notation for free. Click to input, play back, and export to PDF or MIDI.",
+      "Make drum sheet music online for free. Click a grid to write drum notation, play it back, and export PDF, PNG or MIDI. No install, no sign-up.",
     images: ["/ogp.png"],
   },
   ...pageSeo("en", "", { allLocales: true }),

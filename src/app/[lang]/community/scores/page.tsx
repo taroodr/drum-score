@@ -17,10 +17,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const resolved = await params;
   const isJa = resolved.lang === "ja";
   return {
-    title: isJa ? "公開コミュニティ譜面 | Drum Score Lab" : "Community Drum Scores | Drum Score Lab",
+    title: isJa ? "無料のドラム譜一覧｜みんなの公開譜面 | Drum Score Lab" : "Free Drum Sheet Music by Drummers | Drum Score Lab",
     description: isJa
-      ? "ユーザーが公開したドラム譜面を一覧できます。"
-      : "Browse public drum scores shared by all users.",
+      ? "ドラマーが公開した無料のドラム譜の一覧です。グルーヴ、フィル、練習パターンを、その場で再生・編集して PDF や MIDI に書き出せます。"
+      : "Free drum sheet music shared by drummers: grooves, fills and practice patterns. Open any score to play it back, edit it and export it as PDF or MIDI.",
     ...pageSeo(resolved.lang, "/community/scores"),
   };
 }
@@ -32,7 +32,7 @@ export default async function CommunityScoresPage({ params }: PageProps) {
 
   return (
     <main className="legal-page content-page community-page">
-      <h1>{isJa ? "公開コミュニティ譜面" : "Community Scores"}</h1>
+      <h1>{isJa ? "みんなの無料ドラム譜" : "Free drum sheet music from the community"}</h1>
       <p className="legal-intro">
         {isJa
           ? "全ユーザーが公開した譜面の一覧です。"

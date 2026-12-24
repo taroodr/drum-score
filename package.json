@@ -11,6 +11,7 @@
     "lint": "eslint",
     "drums:build": "node scripts/build-drum-samples.mjs",
     "blog:scores": "esbuild scripts/render-article-scores.ts --bundle --platform=node --format=esm --packages=external --alias:@=./src --outfile=.render-article-scores.mjs --log-level=warning && node .render-article-scores.mjs; rm -f .render-article-scores.mjs",
+    "blank:sheets": "esbuild scripts/render-blank-sheets.ts --bundle --platform=node --format=esm --packages=external --outfile=.render-blank-sheets.mjs --log-level=warning && node .render-blank-sheets.mjs; rm -f .render-blank-sheets.mjs",
     "instagram:posts": "esbuild scripts/render-instagram-posts.ts --bundle --platform=node --format=esm --packages=external --alias:@=./src --outfile=.render-instagram-posts.mjs --log-level=warning && node .render-instagram-posts.mjs; rm -f .render-instagram-posts.mjs",
     "instagram:reels": "esbuild scripts/render-instagram-reels.ts --bundle --platform=node --format=esm --packages=external --alias:@=./src --outfile=.render-instagram-reels.mjs --log-level=warning && node .render-instagram-reels.mjs; rm -f .render-instagram-reels.mjs"
   },

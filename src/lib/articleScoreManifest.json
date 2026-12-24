@@ -103,5 +103,75 @@
     "width": 201,
     "height": 78,
     "measures": 1
+  },
+  "drum-notation-symbols-cymbals": {
+    "width": 271,
+    "height": 84,
+    "measures": 2
+  },
+  "drum-notation-symbols-drums": {
+    "width": 271,
+    "height": 72,
+    "measures": 2
+  },
+  "drum-notation-symbols-dynamics": {
+    "width": 158,
+    "height": 72,
+    "measures": 1
+  },
+  "blank-drum-sheet-music-sample": {
+    "width": 187,
+    "height": 72,
+    "measures": 1
+  },
+  "basic-drum-beats-eight": {
+    "width": 187,
+    "height": 72,
+    "measures": 1
+  },
+  "basic-drum-beats-eightPush": {
+    "width": 187,
+    "height": 72,
+    "measures": 1
+  },
+  "basic-drum-beats-fourFloor": {
+    "width": 187,
+    "height": 72,
+    "measures": 1
+  },
+  "basic-drum-beats-disco": {
+    "width": 187,
+    "height": 84,
+    "measures": 1
+  },
+  "basic-drum-beats-sixteen": {
+    "width": 238,
+    "height": 78,
+    "measures": 1
+  },
+  "basic-drum-beats-halfTime": {
+    "width": 187,
+    "height": 72,
+    "measures": 1
+  },
+  "basic-drum-beats-funk": {
+    "width": 218,
+    "height": 78,
+    "measures": 1
+  },
+  "basic-drum-beats-shuffle": {
+    "width": 204,
+    "height": 87,
+    "measures": 1
+  },
+  "basic-drum-beats-jazz": {
+    "width": 180,
+    "height": 83,
+    "measures": 1
+  },
+  "basic-drum-beats-bossa": {
+    "width": 338,
+    "height": 72,
+    "measures": 2
   }
 }

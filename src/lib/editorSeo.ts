@@ -3,14 +3,14 @@ import { pageSeo } from "@/lib/locales";
 
 const copy = {
   en: {
-    title: "Drum Score Editor | Drum Score Lab",
+    title: "Drum Score Editor Online (Free) | Drum Score Lab",
     description:
       "Open the free online drum score editor: click to place notes, play them back, and export PDF, PNG or MIDI.",
   },
   ja: {
-    title: "ドラム譜エディタ | Drum Score Lab",
+    title: "ドラム譜作成アプリ（ブラウザ版・無料）| Drum Score Lab",
     description:
-      "無料のオンラインドラム譜エディタ。クリックで音符を置いて再生し、PDF・PNG・MIDIで書き出せます。",
+      "スマホでもPCでも、インストールなしで使える無料のドラム譜作成アプリ。タップやクリックで音符を置いて再生し、PDF・PNG・MIDIで書き出せます。",
   },
 };
 

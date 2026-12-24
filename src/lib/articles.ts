@@ -15,13 +15,21 @@ import {
   range,
   type MeasureSpec,
 } from "@/lib/workouts";
+import { referenceArticles } from "@/lib/articlesReference";
 
 export type ArticleBlock =
   | { type: "p"; text: string }
   | { type: "ul"; items: string[] }
   | { type: "ol"; items: string[] }
   | { type: "tip"; text: string }
-  | { type: "score"; example: string; caption: string };
+  | { type: "score"; example: string; caption: string }
+  /** Link to another article. */
+  | { type: "link"; slug: string; text: string }
+  | {
+      type: "download";
+      files: { href: string; label: string }[];
+      preview: { src: string; width: number; height: number; alt: string };
+    };
 
 export type ArticleSection = { heading: string; blocks: ArticleBlock[] };
 
@@ -338,9 +346,10 @@ const articles: Article[] = [
                 "Ghost note (note in parentheses): play it very softly, usually on the snare.",
                 "Flam (small grace note before the main note): one stick lands just before the other.",
                 "Open hi-hat (o above the note): let the hi-hat ring open; a + means closed.",
-                "Repeat signs and the one-bar repeat (%): play the previous measure again.",
+                "Repeat signs: play the section between them again. One-bar repeat (%): play the previous measure again.",
               ],
             },
+            { type: "link", slug: "drum-notation-symbols", text: "Full drum notation key with all symbols" },
           ],
         },
         {
@@ -423,9 +432,10 @@ const articles: Article[] = [
                 "ゴーストノート（かっこで囲まれた音符）: ごく弱く叩きます。主にスネアで使います。",
                 "フラム（本音の前の小さな装飾音符）: 片方のスティックが、もう片方よりわずかに先に当たる奏法です。",
                 "オープンハイハット（音符の上の o）: ハイハットを開いて鳴らします。+ は閉じる記号です。",
-                "リピート記号と1小節リピート（%）: 前の小節をもう一度演奏します。",
+                "リピート記号: はさまれた部分をもう一度演奏します。1小節リピート（%）: 直前の小節をもう一度演奏します。",
               ],
             },
+            { type: "link", slug: "drum-notation-symbols", text: "ドラム譜の記号一覧をすべて見る" },
           ],
         },
         {
@@ -1235,8 +1245,8 @@ const articles: Article[] = [
   },
 ];
 
-export const blogArticles: readonly Article[] = articles;
+export const blogArticles: readonly Article[] = [...articles, ...referenceArticles];
 
 export function getArticleBySlug(slug: string) {
-  return articles.find((article) => article.slug === slug);
+  return blogArticles.find((article) => article.slug === slug);
 }

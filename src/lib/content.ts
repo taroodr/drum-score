@@ -6,12 +6,17 @@ export type FaqItem = {
 export const faqContent = {
   en: {
     title: "FAQ",
-    updated: "Last updated: 2026-12-23",
+    updated: "Last updated: 2026-12-24",
     items: [
       {
         question: "How do I write drum notation?",
         answer:
           "Click the grid to place notes; each row is one instrument and each column is one count of the beat. The staff under the grid updates as you go, so you can check the notation while you write. When you are done, export it as PDF, PNG or MIDI.",
+      },
+      {
+        question: "Is there an app? Does it work on a phone?",
+        answer:
+          "There is nothing to install: Drum Score Lab runs in the browser on phones, tablets and computers. On a phone, tap the cells to place notes and scroll the grid sideways to reach later beats.",
       },
       {
         question: "Can I export drum scores as PDF and MIDI?",
@@ -72,12 +77,17 @@ export const faqContent = {
   },
   ja: {
     title: "よくある質問",
-    updated: "最終更新日: 2026-12-23",
+    updated: "最終更新日: 2026-12-24",
     items: [
       {
         question: "ドラム譜の書き方は？",
         answer:
           "グリッドのマスをクリックして音符を置きます。行が楽器、列が拍の中の位置です。グリッドの下の五線譜が入力に合わせて更新されるので、譜面を確かめながら書けます。できたら PDF・PNG・MIDI に書き出せます。",
+      },
+      {
+        question: "ドラム譜作成アプリはありますか？スマホでも使えますか？",
+        answer:
+          "アプリのインストールは不要です。スマホ・タブレット・PCのブラウザでそのまま使えます。スマホではマスをタップして音符を置き、グリッドを横にスクロールして後ろの拍に進みます。",
       },
       {
         question: "PDFやMIDIに書き出せますか？",
