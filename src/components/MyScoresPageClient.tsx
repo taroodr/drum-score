@@ -118,7 +118,13 @@ export default function MyScoresPageClient({ lang, pageSize = 20 }: Props) {
 
   const openInEditor = useCallback(
     (score: CloudScore) => {
-      const cloudScore: HandoffCloudScore = { id: score.id, title: score.title };
+      const cloudScore: HandoffCloudScore = {
+        id: score.id,
+        title: score.title,
+        isPublic: score.isPublic,
+        publicId: score.publicId,
+        authorNameVisible: score.authorNameVisible,
+      };
       window.localStorage.setItem(
         EDITOR_HANDOFF_KEY,
         JSON.stringify({ ...(score.data as object), cloudScore })

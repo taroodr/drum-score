@@ -24,6 +24,8 @@ import { useAuth } from "@/components/AuthProvider";
 import { signInWithGoogle } from "@/lib/auth";
 import GrooveControl, { useGrooveSetting } from "@/components/GrooveControl";
 import ScoreList from "@/components/ScoreList";
+import SaveControls from "@/components/SaveControls";
+import { useEditHistory } from "@/hooks/useEditHistory";
 import { useAudioPlayback } from "@/hooks/useAudioPlayback";
 import { useScoreSave, type SavedGrid } from "@/hooks/useScoreSave";
 import { useExport } from "@/hooks/useExport";
@@ -311,15 +313,19 @@ export default function DrumGrid({ showHeader = true }: { showHeader?: boolean }
   // Score save hook
   const {
     lastSavedAt,
-    scoreTitle,
-    setScoreTitle,
+    currentScore,
+    isDirty,
+    savedTick,
+    loadTick,
     showScoreList,
     setShowScoreList,
-    showSaveDialog,
-    setShowSaveDialog,
     isSaving,
-    handleCloudSave,
+    overwrite,
+    saveWithDetails,
+    newScore,
     handleCloudLoad,
+    syncCurrentScore,
+    forgetCurrentScore,
     loadInitialScore,
   } = useScoreSave({
     measures,
@@ -356,6 +362,27 @@ export default function DrumGrid({ showHeader = true }: { showHeader?: boolean }
     },
     [user]
   );
+
+  const { undo, redo, canUndo, canRedo } = useEditHistory({
+    notes,
+    measures,
+    subdivisionsByBeat,
+    setNotes,
+    setMeasures,
+    setSubdivisionsByBeat,
+    resetKey: loadTick,
+  });
+
+  // Warn before leaving the page with unsaved changes.
+  useEffect(() => {
+    if (!isDirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [isDirty]);
 
   const toggleNote = useCallback(
     (
@@ -590,6 +617,21 @@ export default function DrumGrid({ showHeader = true }: { showHeader?: boolean }
 
       {/* Editor toolbar: transport + file actions, then editing tools */}
       <div className="toolbar editor-bar">
+        <div className="editor-bar-row editor-bar-doc">
+          <SaveControls
+            signedIn={!!user}
+            currentScore={currentScore}
+            isDirty={isDirty}
+            isSaving={isSaving}
+            savedTick={savedTick}
+            onOverwrite={overwrite}
+            onSaveWithDetails={saveWithDetails}
+            onNewScore={newScore}
+            onLoad={() => setShowScoreList(true)}
+            onClear={handleClear}
+            withSignIn={withSignIn}
+          />
+        </div>
         <div className="editor-bar-row">
           <div className="editor-bar-cluster">
             <button
@@ -653,20 +695,31 @@ export default function DrumGrid({ showHeader = true }: { showHeader?: boolean }
                 </button>
               </div>
             </div>
+            <div className="editor-bar-inline history-buttons">
+              <button
+                type="button"
+                className="measure-btn history-btn"
+                onClick={undo}
+                disabled={!canUndo}
+                title={`${t("controls.undo")} (⌘Z)`}
+                aria-label={t("controls.undo")}
+              >
+                ↶
+              </button>
+              <button
+                type="button"
+                className="measure-btn history-btn"
+                onClick={redo}
+                disabled={!canRedo}
+                title={`${t("controls.redo")} (⇧⌘Z)`}
+                aria-label={t("controls.redo")}
+              >
+                ↷
+              </button>
+            </div>
           </div>
 
           <div className="editor-bar-cluster editor-bar-actions">
-            <div className="button-row">
-              <button type="button" onClick={() => withSignIn(() => setShowSaveDialog(true))}>
-                {t("cloud.save")}
-              </button>
-              <button type="button" onClick={() => withSignIn(() => setShowScoreList(true))} className="ghost">
-                {t("cloud.load")}
-              </button>
-              <button type="button" onClick={handleClear} className="ghost">
-                {t("controls.storage.clear")}
-              </button>
-            </div>
             <div className="export-group">
             <button
               type="button"
@@ -1021,52 +1074,13 @@ export default function DrumGrid({ showHeader = true }: { showHeader?: boolean }
       </div>
       </section>
 
-      {showSaveDialog && (
-        <div className="modal-overlay" onClick={() => setShowSaveDialog(false)}>
-          <div className="modal-content modal-small" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>{t("cloud.saveTitle")}</h3>
-              <button type="button" className="modal-close" onClick={() => setShowSaveDialog(false)}>
-                &times;
-              </button>
-            </div>
-            <div className="modal-body">
-              <label className="save-dialog-label">
-                {t("cloud.scoreName")}
-                <input
-                  type="text"
-                  className="save-dialog-input"
-                  value={scoreTitle}
-                  onChange={(e) => setScoreTitle(e.target.value)}
-                  placeholder={t("cloud.untitled")}
-                  autoFocus
-                />
-              </label>
-              <div className="save-dialog-actions">
-                <button
-                  type="button"
-                  onClick={handleCloudSave}
-                  disabled={isSaving}
-                >
-                  {isSaving ? t("cloud.saving") : t("cloud.save")}
-                </button>
-                <button
-                  type="button"
-                  className="ghost"
-                  onClick={() => setShowSaveDialog(false)}
-                >
-                  {t("cloud.cancel")}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       <ScoreList
         isOpen={showScoreList}
         onClose={() => setShowScoreList(false)}
         onSelect={handleCloudLoad}
+        currentScoreId={currentScore?.id ?? null}
+        onScoreUpdated={syncCurrentScore}
+        onScoreDeleted={forgetCurrentScore}
       />
     </div>
   );

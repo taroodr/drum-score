@@ -1,10 +1,16 @@
 "use client";
 
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
-import { saveScore, type CloudScore, type SavedGrid as CloudSavedGrid } from "@/lib/firestore";
+import {
+  createPublicId,
+  saveScore,
+  setScoreVisibility,
+  type CloudScore,
+  type SavedGrid as CloudSavedGrid,
+} from "@/lib/firestore";
 import type { NoteType } from "@/components/DrumGrid";
 import {
   EDITOR_HANDOFF_KEY,
@@ -31,8 +37,6 @@ export type SavedGrid = {
   tripletBeats?: string[];
 };
 
-const makeKey = (row: number, tick: number) => `${row}:${tick}`;
-
 const parseKey = (key: string) => {
   const [rowStr, tickStr] = key.split(":");
   const row = Number(rowStr);
@@ -58,21 +62,54 @@ interface UseScoreSaveOptions {
   clampMeasures: (value: number) => number;
 }
 
+/** The cloud score being edited (null = a new, unsaved score). */
+export type CurrentScore = {
+  id: string;
+  title: string;
+  isPublic: boolean;
+  publicId: string | null;
+  authorNameVisible: boolean;
+};
+
+export type SaveDetails = {
+  /** new: first save; copy: save as a new score; details: rename / change visibility. */
+  mode: "new" | "copy" | "details";
+  title: string;
+  isPublic: boolean;
+  authorNameVisible: boolean;
+};
+
 interface UseScoreSaveReturn {
   lastSavedAt: { key: string; detail?: string } | null;
-  scoreTitle: string;
-  setScoreTitle: (title: string) => void;
-  currentScoreId: string | null;
+  currentScore: CurrentScore | null;
+  isDirty: boolean;
+  /** Bumped after each successful save, for a short "saved" mark. */
+  savedTick: number;
+  /** Bumped when a score is loaded or started fresh (resets undo history). */
+  loadTick: number;
   showScoreList: boolean;
   setShowScoreList: (show: boolean) => void;
-  showSaveDialog: boolean;
-  setShowSaveDialog: (show: boolean) => void;
   isSaving: boolean;
-  handleCloudSave: () => Promise<void>;
+  overwrite: () => Promise<boolean>;
+  saveWithDetails: (details: SaveDetails) => Promise<boolean>;
+  newScore: () => void;
   handleCloudLoad: (score: CloudScore) => void;
+  /** Keep the current score's visibility in step when it changes elsewhere. */
+  syncCurrentScore: (score: CloudScore) => void;
+  /** The current score was deleted: keep editing it as a new, unsaved score. */
+  forgetCurrentScore: (scoreId: string) => void;
   buildSavePayload: () => SavedGrid;
   loadInitialScore: () => void;
 }
+
+/** Order-independent snapshot of the score, to tell whether it changed since the last save. */
+const snapshotOf = (payload: SavedGrid) =>
+  JSON.stringify({
+    ...payload,
+    notes: [...(payload.notes as { row: number; tick: number }[])].sort(
+      (a, b) => a.row - b.row || a.tick - b.tick
+    ),
+  });
 
 export function useScoreSave({
   measures,
@@ -90,11 +127,14 @@ export function useScoreSave({
   const { user } = useAuth();
 
   const [lastSavedAt, setLastSavedAt] = useState<{ key: string; detail?: string } | null>(null);
-  const [scoreTitle, setScoreTitle] = useState("");
-  const [currentScoreId, setCurrentScoreId] = useState<string | null>(null);
+  const [currentScore, setCurrentScore] = useState<CurrentScore | null>(null);
   const [showScoreList, setShowScoreList] = useState(false);
-  const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [savedTick, setSavedTick] = useState(0);
+  const [loadTick, setLoadTick] = useState(0);
+  const [baseline, setBaseline] = useState<string | null>(null);
+  // Set when a score is loaded: the next rendered state becomes the baseline.
+  const resetBaselineRef = useRef(true);
 
   const buildSavePayload = useCallback((): SavedGrid => {
     return {
@@ -115,31 +155,126 @@ export function useScoreSave({
     };
   }, [measures, beatsPerMeasure, subdivisionsByBeat, notes]);
 
-  const handleCloudSave = useCallback(async () => {
-    if (!user) return;
-    const title = scoreTitle.trim() || t("cloud.untitled");
+  const snapshot = useMemo(() => snapshotOf(buildSavePayload()), [buildSavePayload]);
+
+  // After a load, the editor may still adjust the state for a render or two
+  // (e.g. fitting divisions to the measures), so take the baseline once it settles.
+  const snapshotRef = useRef(snapshot);
+  snapshotRef.current = snapshot;
+  useEffect(() => {
+    if (!resetBaselineRef.current) return;
+    resetBaselineRef.current = false;
+    // Not cleared when the snapshot changes again: it reads the latest one.
+    window.setTimeout(() => setBaseline(snapshotRef.current), 120);
+  }, [snapshot]);
+
+  const isDirty = baseline !== null && snapshot !== baseline;
+
+  const markSaved = useCallback(() => {
+    setBaseline(snapshot);
+    setSavedTick((n) => n + 1);
+    // The score now lives in the cloud; drop the old in-browser copy.
+    window.localStorage.removeItem(LEGACY_LOCAL_SAVE_KEY);
+  }, [snapshot]);
+
+  const overwrite = useCallback(async () => {
+    if (!user || !currentScore) return false;
     setIsSaving(true);
     try {
       const payload = buildSavePayload();
-      const id = await saveScore(user.uid, title, payload as CloudSavedGrid, currentScoreId || undefined);
-      if (id) {
-        track("save_cloud", { measures: payload.measures, new_score: !currentScoreId });
-        // The score now lives in the cloud; drop the old in-browser copy.
-        window.localStorage.removeItem(LEGACY_LOCAL_SAVE_KEY);
-        setCurrentScoreId(id);
-        setScoreTitle(title);
-        setLastSavedAt({
-          key: "status.cloud.saved",
-          detail: title,
-        });
-      } else {
+      const id = await saveScore(user.uid, currentScore.title, payload as CloudSavedGrid, currentScore.id);
+      if (!id) {
         setLastSavedAt({ key: "status.cloud.saveFailed" });
+        return false;
       }
+      track("save_cloud", { measures: payload.measures, mode: "overwrite", public: currentScore.isPublic });
+      markSaved();
+      setLastSavedAt({ key: "status.cloud.overwritten", detail: currentScore.title });
+      return true;
     } finally {
       setIsSaving(false);
-      setShowSaveDialog(false);
     }
-  }, [user, scoreTitle, t, buildSavePayload, currentScoreId]);
+  }, [user, currentScore, buildSavePayload, markSaved]);
+
+  const saveWithDetails = useCallback(
+    async ({ mode, title: rawTitle, isPublic, authorNameVisible }: SaveDetails) => {
+      if (!user) return false;
+      const title = rawTitle.trim() || t("cloud.untitled");
+      const targetId = mode === "details" ? currentScore?.id : undefined;
+      setIsSaving(true);
+      try {
+        const payload = buildSavePayload();
+        const id = await saveScore(user.uid, title, payload as CloudSavedGrid, targetId);
+        if (!id) {
+          setLastSavedAt({ key: "status.cloud.saveFailed" });
+          return false;
+        }
+        const wasPublic = mode === "details" ? !!currentScore?.isPublic : false;
+        const wasAuthorVisible = mode === "details" ? !!currentScore?.authorNameVisible : false;
+        let publicNow = wasPublic;
+        let authorNow = wasAuthorVisible;
+        if (isPublic !== wasPublic || (isPublic && authorNameVisible !== wasAuthorVisible)) {
+          const ok = await setScoreVisibility(user.uid, id, {
+            isPublic,
+            authorNameVisible: isPublic && authorNameVisible,
+            authorDisplayName: user.displayName,
+            authorAvatarUrl: user.photoURL,
+          });
+          if (ok) {
+            publicNow = isPublic;
+            authorNow = isPublic && authorNameVisible;
+          } else {
+            setLastSavedAt({ key: "status.cloud.visibilityFailed" });
+          }
+        }
+        track("save_cloud", { measures: payload.measures, mode, public: publicNow });
+        setCurrentScore({
+          id,
+          title,
+          isPublic: publicNow,
+          publicId: publicNow ? createPublicId(user.uid, id) : null,
+          authorNameVisible: authorNow,
+        });
+        markSaved();
+        if (publicNow === isPublic) {
+          setLastSavedAt({ key: publicNow ? "status.cloud.published" : "status.cloud.saved", detail: title });
+        }
+        return true;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [user, t, currentScore, buildSavePayload, markSaved]
+  );
+
+  const syncCurrentScore = useCallback((score: CloudScore) => {
+    setCurrentScore((prev) =>
+      prev && prev.id === score.id
+        ? { ...prev, isPublic: score.isPublic, publicId: score.publicId, authorNameVisible: score.authorNameVisible }
+        : prev
+    );
+  }, []);
+
+  const forgetCurrentScore = useCallback((scoreId: string) => {
+    setCurrentScore((prev) => {
+      if (!prev || prev.id !== scoreId) return prev;
+      // What is on screen is no longer saved anywhere.
+      setBaseline("");
+      return null;
+    });
+  }, []);
+
+  /** Start a fresh, unsaved score. */
+  const newScore = useCallback(() => {
+    const defaultMeasures = 2;
+    setMeasures(defaultMeasures);
+    setSubdivisionsByBeat(Array.from({ length: defaultMeasures * beatsPerMeasure }, () => 4));
+    setNotes(createDefaultNotes(defaultMeasures));
+    setCurrentScore(null);
+    resetBaselineRef.current = true;
+    setLoadTick((n) => n + 1);
+    setLastSavedAt({ key: "status.cloud.newScore" });
+  }, [beatsPerMeasure, createDefaultNotes, setMeasures, setNotes, setSubdivisionsByBeat]);
 
   const handleCloudLoad = useCallback((score: CloudScore) => {
     const parsed = upgradeSavedGrid(score.data as SavedScoreData) as SavedGrid;
@@ -164,8 +299,15 @@ export function useScoreSave({
     setMeasures(safeMeasures);
     setSubdivisionsByBeat(safeSubdivisionsByBeat);
     setNotes(filtered);
-    setCurrentScoreId(score.id);
-    setScoreTitle(score.title);
+    setCurrentScore({
+      id: score.id,
+      title: score.title,
+      isPublic: score.isPublic,
+      publicId: score.publicId,
+      authorNameVisible: score.authorNameVisible,
+    });
+    resetBaselineRef.current = true;
+    setLoadTick((n) => n + 1);
     setLastSavedAt({
       key: "status.cloud.loaded",
       detail: score.title,
@@ -177,6 +319,8 @@ export function useScoreSave({
    * once), else a score left by the old in-browser save, else the default.
    */
   const loadInitialScore = useCallback(() => {
+    resetBaselineRef.current = true;
+    setLoadTick((n) => n + 1);
     const handoff = window.localStorage.getItem(EDITOR_HANDOFF_KEY);
     if (handoff) window.localStorage.removeItem(EDITOR_HANDOFF_KEY);
     const raw = handoff ?? window.localStorage.getItem(LEGACY_LOCAL_SAVE_KEY);
@@ -225,8 +369,13 @@ export function useScoreSave({
       setSubdivisionsByBeat(safeSubdivisionsByBeat);
       setNotes(shouldSeedDefault ? createDefaultNotes(safeMeasures) : filtered);
       if (fromCloud) {
-        setCurrentScoreId(fromCloud.id);
-        setScoreTitle(fromCloud.title);
+        setCurrentScore({
+          id: fromCloud.id,
+          title: fromCloud.title,
+          isPublic: !!fromCloud.isPublic,
+          publicId: fromCloud.publicId ?? null,
+          authorNameVisible: !!fromCloud.authorNameVisible,
+        });
         setLastSavedAt({ key: "status.cloud.loaded", detail: fromCloud.title });
         return;
       }
@@ -242,16 +391,19 @@ export function useScoreSave({
 
   return {
     lastSavedAt,
-    scoreTitle,
-    setScoreTitle,
-    currentScoreId,
+    currentScore,
+    isDirty,
+    savedTick,
+    loadTick,
     showScoreList,
     setShowScoreList,
-    showSaveDialog,
-    setShowSaveDialog,
     isSaving,
-    handleCloudSave,
+    overwrite,
+    saveWithDetails,
+    newScore,
     handleCloudLoad,
+    syncCurrentScore,
+    forgetCurrentScore,
     buildSavePayload,
     loadInitialScore,
   };

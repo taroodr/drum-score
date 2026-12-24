@@ -17,9 +17,21 @@ type Props = {
   isOpen: boolean;
   onClose: () => void;
   onSelect: (score: CloudScore) => void;
+  /** The score open in the editor, marked in the list. */
+  currentScoreId?: string | null;
+  /** A score's visibility changed here (keeps the editor's label in step). */
+  onScoreUpdated?: (score: CloudScore) => void;
+  onScoreDeleted?: (scoreId: string) => void;
 };
 
-export default function ScoreList({ isOpen, onClose, onSelect }: Props) {
+export default function ScoreList({
+  isOpen,
+  onClose,
+  onSelect,
+  currentScoreId,
+  onScoreUpdated,
+  onScoreDeleted,
+}: Props) {
   const { user } = useAuth();
   const { t, locale } = useLanguage();
   const [scores, setScores] = useState<CloudScore[]>([]);
@@ -72,6 +84,7 @@ export default function ScoreList({ isOpen, onClose, onSelect }: Props) {
     setDeletingId(scoreId);
     try {
       const success = await deleteScore(user.uid, scoreId);
+      if (success) onScoreDeleted?.(scoreId);
       if (success && isMountedRef.current) {
         setScores((prev) => prev.filter((s) => s.id !== scoreId));
       }
@@ -119,25 +132,19 @@ export default function ScoreList({ isOpen, onClose, onSelect }: Props) {
         authorDisplayName: user.displayName || user.email || null,
         authorAvatarUrl: user.photoURL || null,
       });
-      if (success) track(nextIsPublic ? "publish_score" : "unpublish_score");
-      if (success && isMountedRef.current) {
-        setScores((prev) =>
-          prev.map((item) =>
-            item.id === score.id
-              ? {
-                  ...item,
-                  isPublic: nextIsPublic,
-                  publicId: nextIsPublic
-                    ? score.publicId || `${user.uid}_${score.id}`
-                    : null,
-                  authorNameVisible: nextIsPublic ? true : false,
-                  authorDisplayNameSnapshot: nextIsPublic
-                    ? user.displayName || user.email || null
-                    : null,
-                }
-              : item
-          )
-        );
+      if (success) {
+        track(nextIsPublic ? "publish_score" : "unpublish_score");
+        const updated: CloudScore = {
+          ...score,
+          isPublic: nextIsPublic,
+          publicId: nextIsPublic ? score.publicId || `${user.uid}_${score.id}` : null,
+          authorNameVisible: nextIsPublic,
+          authorDisplayNameSnapshot: nextIsPublic ? user.displayName || user.email || null : null,
+        };
+        onScoreUpdated?.(updated);
+        if (isMountedRef.current) {
+          setScores((prev) => prev.map((item) => (item.id === score.id ? updated : item)));
+        }
       }
     } catch (error) {
       console.error("Failed to toggle score visibility:", error);
@@ -157,20 +164,16 @@ export default function ScoreList({ isOpen, onClose, onSelect }: Props) {
         authorDisplayName: user.displayName || user.email || null,
         authorAvatarUrl: user.photoURL || null,
       });
-      if (success && isMountedRef.current) {
-        setScores((prev) =>
-          prev.map((item) =>
-            item.id === score.id
-              ? {
-                  ...item,
-                  authorNameVisible: nextAuthorVisible,
-                  authorDisplayNameSnapshot: nextAuthorVisible
-                    ? user.displayName || user.email || null
-                    : null,
-                }
-              : item
-          )
-        );
+      if (success) {
+        const updated: CloudScore = {
+          ...score,
+          authorNameVisible: nextAuthorVisible,
+          authorDisplayNameSnapshot: nextAuthorVisible ? user.displayName || user.email || null : null,
+        };
+        onScoreUpdated?.(updated);
+        if (isMountedRef.current) {
+          setScores((prev) => prev.map((item) => (item.id === score.id ? updated : item)));
+        }
       }
     } catch (error) {
       console.error("Failed to toggle author visibility:", error);
@@ -197,89 +200,57 @@ export default function ScoreList({ isOpen, onClose, onSelect }: Props) {
             <div className="score-list-empty">{t("cloud.empty")}</div>
           ) : (
             <ul className="score-list">
-              {scores.map((score) => (
-                <li key={score.id} className="score-item">
-                  <button
-                    type="button"
-                    className="score-item-main"
-                    onClick={() => handleSelect(score)}
-                  >
-                    <span className="score-title">{score.title}</span>
-                    <span className="score-date">
-                      {score.updatedAt.toLocaleDateString(locale)}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="score-action"
-                    onClick={() => handleTogglePublic(score)}
-                    disabled={togglingPublicId === score.id}
-                    title={
-                      score.isPublic
-                        ? locale === "ja"
-                          ? "非公開にする"
-                          : "Make private"
-                        : locale === "ja"
-                          ? "公開する"
-                          : "Make public"
-                    }
-                  >
-                    {togglingPublicId === score.id
-                      ? "..."
-                      : score.isPublic
-                        ? "🌍"
-                        : "🔒"}
-                  </button>
-                  <button
-                    type="button"
-                    className="score-action"
-                    onClick={() => handleToggleAuthorVisible(score)}
-                    disabled={!score.isPublic || togglingAuthorId === score.id}
-                    title={
-                      score.authorNameVisible
-                        ? locale === "ja"
-                          ? "投稿者名を非表示"
-                          : "Hide author name"
-                        : locale === "ja"
-                          ? "投稿者名を表示"
-                          : "Show author name"
-                    }
-                  >
-                    {togglingAuthorId === score.id
-                      ? "..."
-                      : score.authorNameVisible
-                        ? "👤"
-                        : "🙈"}
-                  </button>
-                  {score.isPublic && score.publicId && (
-                    <a
-                      className="score-action"
-                      href={localePath(locale, `/community/scores/${score.publicId}`)}
-                      title={locale === "ja" ? "公開ページを開く" : "Open public page"}
-                    >
-                      ↗
-                    </a>
-                  )}
-                  <button
-                    type="button"
-                    className="score-action"
-                    onClick={() => handleDuplicate(score)}
-                    disabled={duplicatingId === score.id}
-                    title={t("cloud.duplicate")}
-                  >
-                    {duplicatingId === score.id ? "..." : "⧉"}
-                  </button>
-                  <button
-                    type="button"
-                    className="score-delete"
-                    onClick={() => handleDelete(score.id)}
-                    disabled={deletingId === score.id}
-                    title={t("cloud.delete")}
-                  >
-                    {deletingId === score.id ? "..." : "×"}
-                  </button>
-                </li>
-              ))}
+              {scores.map((score) => {
+                const busyPublic = togglingPublicId === score.id;
+                const busyAuthor = togglingAuthorId === score.id;
+                return (
+                  <li key={score.id} className={`score-item ${score.id === currentScoreId ? "is-current" : ""}`}>
+                    <button type="button" className="score-item-main" onClick={() => handleSelect(score)}>
+                      <span className="score-title">{score.title}</span>
+                      {score.id === currentScoreId && <span className="score-current">{t("cloud.editing")}</span>}
+                    </button>
+                    <div className="score-item-meta">
+                      <span className={`score-badge ${score.isPublic ? "is-public" : ""}`}>
+                        {score.isPublic ? `🌐 ${t("cloud.public")}` : `🔒 ${t("cloud.private")}`}
+                      </span>
+                      {score.isPublic && (
+                        <span className="score-meta-text">
+                          {score.authorNameVisible ? t("cloud.authorShown") : t("cloud.authorHidden")}
+                        </span>
+                      )}
+                      <span className="score-meta-text">
+                        {t("cloud.updated")} {score.updatedAt.toLocaleDateString(locale)}
+                      </span>
+                    </div>
+                    <div className="score-item-actions">
+                      <button type="button" onClick={() => handleTogglePublic(score)} disabled={busyPublic}>
+                        {busyPublic ? "…" : score.isPublic ? t("cloud.makePrivate") : t("cloud.makePublic")}
+                      </button>
+                      {score.isPublic && (
+                        <button type="button" onClick={() => handleToggleAuthorVisible(score)} disabled={busyAuthor}>
+                          {busyAuthor ? "…" : score.authorNameVisible ? t("cloud.hideAuthor") : t("cloud.showAuthorAction")}
+                        </button>
+                      )}
+                      {score.isPublic && score.publicId && (
+                        <a href={localePath(locale, `/community/scores/${score.publicId}`)} target="_blank" rel="noopener noreferrer">
+                          {t("cloud.viewPublic")} ↗
+                        </a>
+                      )}
+                      <button type="button" onClick={() => handleDuplicate(score)} disabled={duplicatingId === score.id}>
+                        {duplicatingId === score.id ? "…" : t("cloud.duplicate")}
+                      </button>
+                      <button
+                        type="button"
+                        className="is-danger"
+                        onClick={() => handleDelete(score.id)}
+                        disabled={deletingId === score.id}
+                      >
+                        {deletingId === score.id ? "…" : t("cloud.delete")}
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

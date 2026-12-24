@@ -3611,3 +3611,354 @@ a.feed-name:hover {
   color: var(--muted);
   font-weight: 500;
 }
+
+/* ===== Save controls (top row of the editor bar) ===== */
+.editor-bar-row.editor-bar-doc {
+  border-top: 0;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.save-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  width: 100%;
+}
+
+.save-doc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 220px;
+  font-size: 14px;
+}
+
+.save-doc-title {
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 40ch;
+}
+
+.save-doc-title.is-new {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.save-doc-visibility {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--paper-edge);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.save-doc-visibility.is-public {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.save-doc-state {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.save-doc-state.is-dirty {
+  color: #e0a346;
+}
+
+.save-doc-state.is-saved {
+  color: #5fbf7f;
+}
+
+.save-doc-link {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.save-doc-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.save-actions {
+  flex: none;
+}
+
+.save-split {
+  position: relative;
+  display: inline-flex;
+}
+
+.editor-bar .button-row .save-split .save-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.editor-bar .button-row .save-split .save-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 85%, #000);
+}
+
+.editor-bar .button-row .save-split .save-primary:disabled {
+  background: transparent;
+  border-color: var(--paper-edge);
+  color: var(--muted);
+  opacity: 1;
+}
+
+.editor-bar .button-row .save-split.has-menu .save-primary {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.editor-bar .button-row .save-split .save-menu-toggle {
+  padding: 0 10px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left-width: 0;
+}
+
+.save-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid #3a4049;
+  border-radius: 12px;
+  background: #1f2329;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  display: grid;
+}
+
+.editor-bar .button-row .save-menu button {
+  justify-content: flex-start;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #e9edf3;
+  font-weight: 500;
+  text-align: left;
+}
+
+.editor-bar .button-row .save-menu button:hover {
+  background: #2c323b;
+}
+
+.save-menu hr {
+  margin: 4px 6px;
+  border: 0;
+  border-top: 1px solid #3a4049;
+}
+
+/* Save dialog */
+.modal-content.modal-small.save-dialog {
+  max-width: 420px;
+}
+
+.save-visibility {
+  min-width: 0;
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.save-visibility legend {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.save-visibility-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--paper-edge);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.save-visibility-option.is-selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.save-visibility-option input {
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+
+.save-visibility-option span {
+  display: grid;
+  gap: 2px;
+}
+
+.save-visibility-option small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.save-author {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 0 34px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.save-author input {
+  accent-color: var(--accent);
+}
+
+[data-theme="light"] .save-menu {
+  border-color: var(--paper-edge);
+  background: #fff;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.12);
+}
+
+[data-theme="light"] .editor-bar .button-row .save-menu button {
+  color: var(--ink);
+}
+
+[data-theme="light"] .editor-bar .button-row .save-menu button:hover {
+  background: #f3f1ec;
+}
+
+[data-theme="light"] .save-menu hr {
+  border-top-color: var(--paper-edge);
+}
+
+@media (max-width: 640px) {
+  .save-doc-title {
+    max-width: 22ch;
+  }
+}
+
+/* ===== Score list (text states instead of icons) ===== */
+.score-list .score-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  align-items: stretch;
+  padding: 12px 4px;
+}
+
+.score-list .score-item.is-current {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.score-list .score-item-main {
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.score-list .score-item-main:hover {
+  background: none;
+}
+
+.score-list .score-item-main:hover .score-title {
+  text-decoration: underline;
+}
+
+.score-list .score-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.score-current {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.score-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.score-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--paper-edge);
+  font-weight: 700;
+}
+
+.score-badge.is-public {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.score-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  padding: 2px 0 0;
+}
+
+.score-item-actions button,
+.score-item-actions a {
+  padding: 4px 10px;
+  border: 1px solid var(--paper-edge);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.score-item-actions button:hover:not(:disabled),
+.score-item-actions a:hover {
+  border-color: var(--muted);
+}
+
+.score-item-actions button.is-danger {
+  margin-left: auto;
+  color: var(--accent);
+}
+
+.score-item-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Undo / redo */
+.history-buttons {
+  gap: 6px;
+}
+
+.history-btn {
+  font-size: 17px;
+}
