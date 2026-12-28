@@ -7,7 +7,7 @@
 
 import { blogArticles } from "@/lib/articles";
 import type { GrooveOffsets, GroovePreset } from "@/lib/groove";
-import { workouts, type MeasureSpec } from "@/lib/workouts";
+import { all, PARADIDDLE_SNARE, range, workouts, type MeasureSpec } from "@/lib/workouts";
 
 /** Playback feel: a preset name or per-instrument offsets in ms (see src/lib/groove.ts). */
 export type ReelFeel = GroovePreset | GrooveOffsets;
@@ -18,6 +18,14 @@ export type ReelSegment = {
   score: readonly MeasureSpec[];
   bpm: number;
   repeats: number;
+  /**
+   * Hand and foot for every cell, one string per measure (e.g. "RLRKLRLK…",
+   * K = kick, "-" = rest). Drawn under the notes and on the grid, and the
+   * reel also gets a printable score (<slug>-score.png / .pdf).
+   */
+  sticking?: string[];
+  /** Short explanation: under a one-measure notation, and on the printable score. */
+  note?: string[];
   /** Overrides the reel's feel for this segment. */
   feel?: ReelFeel;
 };
@@ -44,6 +52,8 @@ export type Reel = {
   demo?: { groove: readonly MeasureSpec[]; bpm: number; scenes: ReelScene[] };
   /** Playback feel for the whole reel (default: straight). */
   feel?: ReelFeel;
+  /** Replaces the end card's headline, e.g. while the score is not on the site yet. */
+  endLines?: string[];
   caption: string;
   hashtags: string[];
 };
@@ -62,6 +72,27 @@ const drill = (slug: string): readonly MeasureSpec[] => {
 /** Same groove, getting faster. */
 const speedUp = (score: readonly MeasureSpec[], bpms: number[], repeats = 2): ReelSegment[] =>
   bpms.map((bpm) => ({ label: `BPM ${bpm}`, score, bpm, repeats }));
+
+// Paradiddle → linear phrase, one step at a time (r08).
+const PARADIDDLE = "RLRRLRLLRLRRLRLL";
+const PARADIDDLE_KICK = "RLRKLRLKRLRKLRLK";
+const linearSteps: Record<"snare" | "hands" | "kick", MeasureSpec> = {
+  snare: {
+    divisions: all(4),
+    voices: { snare: range(0, 15) },
+    kinds: { "snare:0": "accent", "snare:4": "accent", "snare:8": "accent", "snare:12": "accent" },
+  },
+  hands: {
+    divisions: all(4),
+    voices: { hihat: [0, 2, 3, 5, 8, 10, 11, 13], snare: [1, 4, 6, 7, 9, 12, 14, 15] },
+    kinds: { ...PARADIDDLE_SNARE, "snare:7": "ghost", "snare:15": "ghost", "hihat:0": "accent", "hihat:8": "accent" },
+  },
+  kick: {
+    divisions: all(4),
+    voices: { hihat: [0, 2, 5, 8, 10, 13], snare: [1, 4, 6, 9, 12, 14], kick: [3, 7, 11, 15] },
+    kinds: { ...PARADIDDLE_SNARE, "hihat:0": "accent", "hihat:8": "accent" },
+  },
+};
 
 const TAGS = ["#ドラム", "#ドラム練習", "#ドラム譜", "#ドラマー", "#drums", "#drumgroove"];
 
@@ -219,5 +250,60 @@ BPM 85 → 110
 ゆったりした曲で「タメ」を出したいときの感覚です。
 エディタの「ノリ」から、楽器ごとにずらす量も自分で調整できます。`,
     hashtags: [...TAGS, "#レイドバック", "#グルーヴ", "#8ビート"],
+  },
+  {
+    slug: "r08-paradiddle-linear",
+    eyebrow: "パラディドル応用",
+    title: ["パラディドルで", "リニアフレーズ"],
+    segments: [
+      {
+        label: "① 手順",
+        score: [linearSteps.snare],
+        bpm: 80,
+        repeats: 2,
+        sticking: [PARADIDDLE],
+        note: ["まずはスネアだけで RLRR LRLL", "各拍の頭にアクセント"],
+      },
+      {
+        label: "② 両手を分ける",
+        score: [linearSteps.hands],
+        bpm: 80,
+        repeats: 2,
+        sticking: [PARADIDDLE],
+        note: ["右手はハイハット、左手はスネア", "2・4拍目のアクセント以外は小さく"],
+      },
+      {
+        label: "③ 足を入れる",
+        score: [linearSteps.kick],
+        bpm: 80,
+        repeats: 2,
+        sticking: [PARADIDDLE_KICK],
+        note: ["各拍の最後の1打をキックに", "手と足が重ならない＝リニア"],
+      },
+      {
+        label: "④ 完成 BPM 80",
+        score: drill("linear-drill-01"),
+        bpm: 80,
+        repeats: 2,
+        sticking: [PARADIDDLE_KICK, PARADIDDLE_KICK],
+        note: ["1小節目の頭はクラッシュ", "2小節目の3拍目から右手はタム、フロアタムへ"],
+      },
+      { label: "⑤ BPM 100", score: drill("linear-drill-01"), bpm: 100, repeats: 2, sticking: [PARADIDDLE_KICK, PARADIDDLE_KICK] },
+    ],
+    endLines: ["ドラム譜を", "ブラウザで", "作れます"],
+    caption: `【パラディドル → リニア】いつもの手順がフレーズに変わる🥁
+
+リニアは、手と足が同時に鳴らないフレーズのこと。
+パラディドル（RLRR LRLL）から3ステップで作れます。
+
+① スネアだけで RLRR LRLL
+② 右手をハイハット、左手をスネアに分ける
+③ 各拍の最後の1打をキックに置きかえる（RLRK LRLK）
+
+④の2小節目は、同じ手順のまま3拍目から右手をタムとフロアタムへ。
+（ ）の付いた音は小さく、2・4拍目のスネアははっきりと。
+
+BPM 80 → 100`,
+    hashtags: [...TAGS, "#パラディドル", "#リニアドラム", "#paradiddle", "#lineardrumming"],
   },
 ];

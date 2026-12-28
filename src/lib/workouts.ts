@@ -50,6 +50,16 @@ export const BACKBEAT = [4, 12];
 export const SHUFFLE_HH = [0, 2, 3, 5, 6, 8, 9, 11];
 export const TRIPLET_BACKBEAT = [3, 9];
 
+/** Left-hand snare of a paradiddle bar: backbeats accented, the rest ghosted. */
+export const PARADIDDLE_SNARE: Record<string, NoteKind> = {
+  "snare:1": "ghost",
+  "snare:4": "accent",
+  "snare:6": "ghost",
+  "snare:9": "ghost",
+  "snare:12": "accent",
+  "snare:14": "ghost",
+};
+
 const kick16 = (cellsA: number[], cellsB: number[]): [MeasureSpec, MeasureSpec] => [
   { divisions: all(4), voices: { hihat: HH8, snare: BACKBEAT, kick: cellsA } },
   { divisions: all(4), voices: { hihat: HH8, snare: BACKBEAT, kick: cellsB } },
@@ -172,6 +182,26 @@ export const workouts: Workout[] = [
       { divisions: [4, 6, 4, 6], voices: { hihat: [0, 2, ...range(4, 9), 10, 12, ...range(14, 19)], snare: [4, 14], kick: [0, 3, 10, 13] }, kinds: accentHats([0, 4, 10, 14]) },
     ],
   },
+
+  // ----- Linear drills: hands and feet never play at the same time -----
+  {
+    slug: "linear-drill-01",
+    title: "Linear Drill 01 · Paradiddle with kick",
+    level: 2,
+    // Paradiddle sticking (RLRR LRLL) with the second note of each double on the kick: RLRK LRLK.
+    measures: [
+      {
+        divisions: all(4),
+        voices: { crash: [0], hihat: [2, 5, 8, 10, 13], snare: [1, 4, 6, 9, 12, 14], kick: [3, 7, 11, 15] },
+        kinds: { ...PARADIDDLE_SNARE, "hihat:8": "accent" },
+      },
+      {
+        divisions: all(4),
+        voices: { hihat: [0, 2, 5], tom1: [8, 10], tom3: [13], snare: [1, 4, 6, 9, 12, 14], kick: [3, 7, 11, 15] },
+        kinds: { ...PARADIDDLE_SNARE, "hihat:0": "accent", "tom1:8": "accent" },
+      },
+    ],
+  },
 ];
 
 export function accentHats(cells: number[]): Record<string, NoteKind> {
@@ -253,6 +283,7 @@ const WORKOUT_TAGS: Record<string, string[]> = {
   "hihat-drill-03": ["16beat"],
   "hihat-drill-04": ["shuffle"],
   "hihat-drill-05": ["16beat"],
+  "linear-drill-01": ["funk", "16beat"],
 };
 
 const LEVEL_TAG = { 1: "beginner", 2: "intermediate", 3: "advanced" } as const;
