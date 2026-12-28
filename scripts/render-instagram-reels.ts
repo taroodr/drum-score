@@ -9,11 +9,13 @@
 // .github/workflows/instagram-media.yml). Notation is drawn
 // with the blog's Verovio setup; the notes light up as they sound (Verovio's
 // timemap gives each note's onset). Audio is mixed from the same drum samples
-// the editor plays (public/drums), in stereo.
+// the editor plays (public/drums), in stereo. Reels with sticking also get a
+// printable A4 score: instagram/reels/<slug>-score.png and .pdf.
 
 import { spawn, execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { jsPDF } from "jspdf";
 import sharp from "sharp";
 import createVerovioModule from "verovio/wasm";
 import { VerovioToolkit } from "verovio/esm";
@@ -111,16 +113,33 @@ function measureCells(spec: MeasureSpec) {
   return cells;
 }
 
-type RenderedMeasure = { svg: string; id: string; vw: number; vh: number; onsets: { q: number; ids: string[] }[] };
+const NOTEHEAD_HALF_WIDTH = 108; // in Verovio's inner units
 
-function renderMeasure(spec: MeasureSpec): RenderedMeasure {
+type RenderedMeasure = { svg: string; id: string; vw: number; vh: number; onsets: { q: number; ids: string[]; x: number }[] };
+
+// Verovio's default note spacing, and a wider one that leaves room for sticking
+// letters. (Verovio takes these options, but its typings do not list them.)
+type ToolkitOptions = Parameters<typeof toolkit.setOptions>[0];
+const SPACING = { spacingLinear: 0.25, spacingNonLinear: 0.6 } as ToolkitOptions;
+const WIDE_SPACING = { spacingLinear: 0.42, spacingNonLinear: 0.6 } as ToolkitOptions;
+
+function renderMeasure(spec: MeasureSpec, wide: boolean): RenderedMeasure {
+  toolkit.setOptions(wide ? WIDE_SPACING : SPACING);
   toolkit.loadData(previewMusicXml(buildPreview(measuresScoreData([spec]) as SavedScoreData, 1)));
   const svg = toolkit.renderToSVG(1).replace(/<\?xml[^>]*\?>/, "");
   const vb = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
   const id = svg.match(/^\s*<svg[^>]*\sid="([^"]+)"/);
   if (!vb || !id) throw new Error("Unexpected Verovio SVG");
   const timemap = toolkit.renderToTimemap({ includeMeasures: false, includeRests: false }) as { qstamp: number; on?: string[] }[];
-  const onsets = timemap.filter((e) => e.on?.length).map((e) => ({ q: e.qstamp, ids: e.on! }));
+  // Centre of each onset's notehead, in viewBox units (for the sticking letters).
+  const inner = svg.match(/class="definition-scale"[^>]*viewBox="0 0 ([\d.]+) /);
+  if (!inner) throw new Error("Unexpected Verovio SVG");
+  const headX = (noteId: string) => {
+    const head = svg.slice(svg.indexOf(`id="${noteId}"`)).match(/#E0A[0-9A-F]-[^>]*translate\(([\d.]+)/);
+    if (!head) throw new Error(`No notehead for ${noteId}`);
+    return ((Number(head[1]) + NOTEHEAD_HALF_WIDTH) / Number(inner[1])) * Number(vb[1]);
+  };
+  const onsets = timemap.filter((e) => e.on?.length).map((e) => ({ q: e.qstamp, ids: e.on!, x: headX(e.on![0]) }));
   return { svg, id: id[1], vw: Number(vb[1]), vh: Number(vb[2]), onsets };
 }
 
@@ -135,15 +154,29 @@ const GRID_LEFT_WITH_FEEL = 272; // room for "HH  +25ms ▶"
 const FEEL_LABEL_X = 56;
 const GRID_RIGHT = 930; // keep clear of the Reels like/comment buttons
 
+const STICKING_H = 46;
+
+/** R / L / K letters under the notes of one measure; `active` is the lit onset. */
+function stickingLetters(spec: MeasureSpec, r: RenderedMeasure, sticking: string, left: number, y: number, scale: number, active = -1) {
+  const cells = measureCells(spec);
+  return r.onsets
+    .map((o, i) => {
+      const letter = sticking[cells.findIndex((c) => Math.abs(c.q - o.q) < 1e-3)] ?? "";
+      return text([letter], left + o.x * scale, y, 30, { weight: 800, anchor: "middle", color: i === active ? RED : "#1b1b1b" });
+    })
+    .join("");
+}
+
 /** Notation panel for a segment, with the notes of one onset highlighted. */
-function scorePanel(rendered: RenderedMeasure[], active?: { measure: number; ids: string[] }) {
+function scorePanel(rendered: RenderedMeasure[], active?: { measure: number; ids: string[] }, seg?: ReelSegment) {
   const x = 72;
   const w = W - 144;
   const pad = 40;
   const rowGap = 32;
+  const stickingH = seg?.sticking ? STICKING_H : 0;
   const maxVw = Math.max(...rendered.map((r) => r.vw));
   const sumVh = rendered.reduce((s, r) => s + r.vh, 0);
-  const scale = Math.min((w - pad * 2) / maxVw, (SCORE_MAX_H - pad * 2 - rowGap * (rendered.length - 1)) / sumVh);
+  const scale = Math.min((w - pad * 2) / maxVw, (SCORE_MAX_H - pad * 2 - (rowGap + stickingH) * rendered.length + rowGap) / sumVh);
   const left = x + (w - maxVw * scale) / 2;
   let y = SCORE_TOP + pad;
   let inner = "";
@@ -156,10 +189,15 @@ function scorePanel(rendered: RenderedMeasure[], active?: { measure: number; ids
       svg = svg.replace(/<\/svg>\s*$/, `<style>${active.ids.map((id) => `#${id}`).join(",")}{fill:${RED};color:${RED}}</style></svg>`);
     }
     inner += svg;
-    y += r.vh * scale + rowGap;
+    y += r.vh * scale + stickingH;
+    if (seg?.sticking) {
+      const lit = active?.measure === i ? r.onsets.findIndex((o) => o.ids === active.ids) : -1;
+      inner += stickingLetters(seg.score[i], r, seg.sticking[i], left, y - 4, scale, lit);
+    }
+    y += rowGap;
   });
   const h = y - rowGap + pad - SCORE_TOP;
-  return `<rect x="${x}" y="${SCORE_TOP}" width="${w}" height="${h}" rx="30" fill="${PAPER}"/>${inner}`;
+  return `<rect x="${x}" y="${SCORE_TOP}" width="${w}" height="${h}" rx="30" fill="${PAPER}"/>${inner}${seg?.note && rendered.length === 1 ? text(seg.note, x, SCORE_TOP + h + 76, 40, { weight: 600, gap: 1.5 }) : ""}`;
 }
 
 /** Editor-style grid of the playing measure; `cell` is the playhead column. */
@@ -174,7 +212,8 @@ function gridPanel(
   rows: number[],
   cell: number,
   sounding: Set<string>,
-  feel?: { offsets: GrooveOffsets; secPerQ: number }
+  feel?: { offsets: GrooveOffsets; secPerQ: number },
+  sticking?: string
 ) {
   const cells = measureCells(spec);
   const hits = measureHits(spec);
@@ -209,6 +248,9 @@ function gridPanel(
       const fill = sounding.has(key) ? "#ffffff" : hit.type === "ghost" ? "#8c4a4a" : RED;
       // Where the note is actually played…
       notes.push(`<rect x="${(x + 3 + shiftPx).toFixed(1)}" y="${(y + 3).toFixed(1)}" width="${(cw - 6).toFixed(1)}" height="${(rowH - 6).toFixed(1)}" rx="6" fill="${fill}"/>`);
+      if (sticking?.[i]) {
+        notes.push(text([sticking[i]], x + cw / 2 + shiftPx, y + rowH * 0.65, Math.min(28, rowH * 0.5), { weight: 800, anchor: "middle", color: sounding.has(key) ? BG : "#ffffff" }));
+      }
       if (shiftPx !== 0) {
         // …over a dashed outline of where it sits on the grid.
         notes.push(`<rect x="${(x + 3).toFixed(1)}" y="${(y + 3).toFixed(1)}" width="${(cw - 6).toFixed(1)}" height="${(rowH - 6).toFixed(1)}" rx="6" fill="none" stroke="${INK}" stroke-width="2.5" stroke-dasharray="6 5"/>`);
@@ -248,7 +290,7 @@ ${grid}`;
 }
 
 function endCard(reel: Reel) {
-  const lines = reel.demo ? ["ブラウザで", "今すぐ無料で", "使えます"] : ["この譜面は", "エディタで開いて", "再生できます"];
+  const lines = reel.endLines ? reel.endLines : reel.demo ? ["ブラウザで", "今すぐ無料で", "使えます"] : ["この譜面は", "エディタで開いて", "再生できます"];
   return frameSvg(
     reel,
     `${gridMark(W / 2, 860, 72)}
@@ -375,11 +417,11 @@ function partialSpec(spec: MeasureSpec, q: number): MeasureSpec {
 }
 
 const renderedCache = new Map<string, RenderedMeasure>();
-function renderMeasureCached(spec: MeasureSpec) {
-  const key = JSON.stringify(spec);
+function renderMeasureCached(spec: MeasureSpec, wide = false) {
+  const key = `${wide}|${JSON.stringify(spec)}`;
   let r = renderedCache.get(key);
   if (!r) {
-    r = renderMeasure(spec);
+    r = renderMeasure(spec, wide);
     renderedCache.set(key, r);
   }
   return r;
@@ -410,7 +452,7 @@ function practiceFrame(reel: Reel, slot: Slot, q: number, playing: boolean): Fra
   const segments = reel.segments ?? [];
   const seg = segments[slot.group];
   const spec = seg.score[slot.measure];
-  const rendered = seg.score.map(renderMeasureCached);
+  const rendered = seg.score.map((m) => renderMeasureCached(m, Boolean(seg.sticking)));
   const st = playState(spec, rendered[slot.measure], q, slot.secPerQ, playing);
   return {
     key: `${slot.group}|${slot.measure}|${st.onsetIdx}|${st.cellIdx}|${[...st.sounding].sort().join(",")}`,
@@ -419,8 +461,8 @@ function practiceFrame(reel: Reel, slot: Slot, q: number, playing: boolean): Fra
         reel,
         segmentBody(
           seg,
-          scorePanel(rendered, st.onsetIdx >= 0 ? { measure: slot.measure, ids: st.ids } : undefined),
-          gridPanel(spec, rowsOf(seg.score), st.cellIdx, st.sounding, usesFeel(reel) ? { offsets: feelOffsets(seg.feel ?? reel.feel), secPerQ: slot.secPerQ } : undefined),
+          scorePanel(rendered, st.onsetIdx >= 0 ? { measure: slot.measure, ids: st.ids } : undefined, seg),
+          gridPanel(spec, rowsOf(seg.score), st.cellIdx, st.sounding, usesFeel(reel) ? { offsets: feelOffsets(seg.feel ?? reel.feel), secPerQ: slot.secPerQ } : undefined, seg.sticking?.[slot.measure]),
           slot.group,
           segments.length
         )
@@ -467,7 +509,7 @@ ${hl}
       // the current one fills in as it plays, later ones are still empty.
       const sceneFirst = slot.measure - ((Math.round((slot.start - slot.sceneStart) / (BEATS * slot.secPerQ))) % groove.length);
       const shown = groove.map((m, i) => (i < slot.measure && i >= sceneFirst ? m : i === slot.measure ? partialSpec(m, playing ? q : -1) : partialSpec(m, -1)));
-      const rendered = shown.map(renderMeasureCached);
+      const rendered = shown.map((m) => renderMeasureCached(m));
       const st = playState(shown[slot.measure], rendered[slot.measure], q, slot.secPerQ, playing);
       const placed = shown.map((m) => JSON.stringify(m.voices)).join("/");
       return {
@@ -481,7 +523,7 @@ ${hl}
       };
     }
     case "play": {
-      const rendered = groove.map(renderMeasureCached);
+      const rendered = groove.map((m) => renderMeasureCached(m));
       const st = playState(spec, rendered[slot.measure], q, slot.secPerQ, playing);
       return {
         key: `play|${slot.measure}|${st.onsetIdx}|${st.cellIdx}|${[...st.sounding].sort().join(",")}`,
@@ -586,11 +628,62 @@ async function renderReel(reel: Reel) {
   return total;
 }
 
+/** Printable A4 score of a reel with sticking: every step, one measure per line. */
+async function renderScoreSheet(reel: Reel) {
+  const w = 1240;
+  const h = 1754; // A4 at 150 dpi, rasterized at 2x
+  const margin = 96;
+  const color = "#1b1b1b";
+  const grey = "#5b6470";
+  // The same score at another tempo is only printed once.
+  const steps = (reel.segments ?? []).filter((s, i, list) => s.sticking && list.findIndex((o) => o.score === s.score) === i);
+  const bpms = [...new Set((reel.segments ?? []).map((s) => s.bpm))];
+  let body = text([reel.title.join("")], margin, 136, 52, { weight: 800, color });
+  body += text([`BPM ${bpms.join(" → ")}`], w - margin, 136, 30, { weight: 700, color, anchor: "end" });
+  body += text(["R＝右手　L＝左手　K＝キック（右足）　＞＝アクセント　（ ）＝ゴーストノート（小さく）"], margin, 190, 24, { color: grey });
+  const top = 262;
+  const bottom = h - 90;
+  const stepH = 36 + 40; // heading and gap
+  const rowH = 36 + 34; // sticking letters and gap
+  const measures = steps.flatMap((s) => s.score.map((m) => renderMeasureCached(m, true)));
+  const scale = Math.min(
+    (w - margin * 2) / Math.max(...measures.map((r) => r.vw)),
+    (bottom - top - steps.length * stepH - measures.length * rowH) / measures.reduce((sum, r) => sum + r.vh, 0)
+  );
+  let y = top;
+  for (const step of steps) {
+    body += text([step.label.replace(/\s*BPM \d+$/, "")], margin, y, 30, { weight: 800, color });
+    if (step.note) body += text([step.note.join("。") + "。"], w - margin, y, 23, { color: grey, anchor: "end" });
+    y += 36;
+    step.score.forEach((spec, i) => {
+      const r = renderMeasureCached(spec, true);
+      const left = (w - r.vw * scale) / 2;
+      body += r.svg.replace(
+        /^\s*<svg[^>]*>/,
+        `<svg id="${r.id}" x="${left}" y="${y}" width="${r.vw * scale}" height="${r.vh * scale}" viewBox="0 0 ${r.vw} ${r.vh}" overflow="visible" color="${color}" fill="${color}">`
+      );
+      y += r.vh * scale + 36;
+      body += stickingLetters(spec, r, step.sticking![i], left, y, scale);
+      y += 34;
+    });
+    y += 40;
+  }
+  body += text(["Drum Score Lab  ·  drumscorelab.com"], w / 2, h - 48, 20, { color: grey, anchor: "middle" });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w * 2}" height="${h * 2}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#fff"/>${body}</svg>`;
+  const png = await sharp(Buffer.from(svg)).flatten({ background: "#fff" }).png().toBuffer();
+  writeFileSync(path.join(outDir, `${reel.slug}-score.png`), png);
+  const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
+  doc.setProperties({ title: reel.title.join(""), creator: "Drum Score Lab" });
+  doc.addImage(png, "PNG", 0, 0, 210, 297);
+  writeFileSync(path.join(outDir, `${reel.slug}-score.pdf`), Buffer.from(doc.output("arraybuffer")));
+}
+
 mkdirSync(outDir, { recursive: true });
 const selected = reels.filter((r) => !filter || r.slug.startsWith(filter));
 const notes: string[] = ["# Instagram reels (@drumscorelab_)", "", "Generated by `npm run instagram:reels` from scripts/instagram-reels.ts. Videos are in instagram/reels/.", ""];
 for (const reel of reels) {
   if (selected.includes(reel)) {
+    if (reel.segments?.some((s) => s.sticking)) await renderScoreSheet(reel);
     const seconds = await renderReel(reel);
     console.log(`${reel.slug}.mp4  ${seconds.toFixed(1)}s`);
   }
